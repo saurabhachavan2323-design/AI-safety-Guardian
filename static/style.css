@@ -8,7 +8,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%;max-width:100%;overflow-x:hidden}
 body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;display:flex}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
@@ -456,47 +456,51 @@ main{flex:1;min-width:0;padding:0 30px 40px;overflow-y:auto;height:100vh}
 
 /* phone layout */
 @media(max-width:760px){
-  body{font-size:14px}
-  main{padding:0 12px 28px}
-  .topbar{flex-direction:column;align-items:stretch;gap:8px;padding:12px 0;margin-bottom:14px}
-  .top-bar-row{flex-direction:column;align-items:stretch;gap:10px}
-  .top-bar-row .org-select{width:100%;text-overflow:ellipsis}
-  .top-actions-cluster{width:100%;justify-content:space-between;margin-left:0}
-  .clock{text-align:right}
-  .clock b{font-size:15px}
-  .mobile-nav{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0;gap:6px;scrollbar-width:none}
+  html,body{font-size:13px;overflow-x:hidden;max-width:100vw}
+  main{padding:0 10px 78px;width:100%;max-width:100vw;overflow-x:hidden}
+  .card,.grid2,.grid-eq,.form-grid,.table-wrap,.field{min-width:0;max-width:100%}
+  .table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .field input,.field select,.field textarea,.org-select{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+  .topbar{flex-direction:column;align-items:stretch;gap:6px;padding:10px 0;margin-bottom:12px}
+  .top-bar-row{flex-direction:column;align-items:stretch;gap:8px;width:100%}
+  .top-bar-row .org-select{width:100%;text-overflow:ellipsis;font-size:12px}
+  .top-actions-cluster{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-left:0}
+  .clock{text-align:right;display:flex;align-items:baseline;gap:8px;margin-left:auto}
+  .clock b{font-size:13.5px}
+  .clock small{font-size:11px}
+  .mobile-nav{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;gap:6px;scrollbar-width:none;max-width:100%}
   .mobile-nav::-webkit-scrollbar{display:none}
-  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .guardian-input-bar{padding:10px;gap:6px}
   .guardian-input-bar input{min-width:0;padding:9px 10px;font-size:13px}
   .g-mic-btn{width:40px;height:38px}
   .lang-row{flex-direction:column;align-items:stretch}
   .lang-select-wrap{width:100%}
-  .guardian-fab{bottom:12px;right:12px;padding:8px 12px;font-size:12px}
-  .page-head{align-items:stretch}
-  .page-head h2{font-size:21px}
+  .guardian-fab{bottom:10px;right:10px;padding:7px 11px;font-size:11.5px}
+  .page-head{align-items:stretch;gap:10px;margin-bottom:12px}
+  .page-head h2{font-size:19px}
   .page-head .group{flex-wrap:wrap}
-  .kpis,.kpis.k4{grid-template-columns:repeat(2,1fr);gap:10px}
-  .kpi .val{font-size:22px}
-  .card{padding:14px}
-  .form-grid{grid-template-columns:1fr}
+  .kpis,.kpis.k4,.kpis-4{grid-template-columns:repeat(2,1fr);gap:8px}
+  .kpi .val{font-size:20px}
+  .card{padding:12px;border-radius:12px}
+  .form-grid{grid-template-columns:1fr;gap:10px}
   .zone-fields{grid-template-columns:1fr 1fr}
-  .filter-bar select,.filter-bar input{flex:1 1 140px}
-  .search-input{min-width:0;flex:1 1 150px}
+  .filter-bar select,.filter-bar input{flex:1 1 130px;min-width:0}
+  .search-input{min-width:0;flex:1 1 140px}
   .kv{grid-template-columns:1fr;gap:2px 0}
   .kv dd{margin-bottom:8px}
   .stage{max-height:none}
   .controls .group,.controls .btn{flex:1 1 auto}
   .modal-backdrop{padding:8px}
-  .modal{padding:16px;max-height:96vh}
+  .modal{padding:14px;max-height:94vh}
   .auth-screen{padding:14px}
-  .auth-card{padding:20px}
-  .toast{left:14px;right:14px;max-width:none}
-  .btn{min-height:40px}
-  .btn.sm{min-height:34px}
-  .hbar-row{grid-template-columns:90px 1fr 30px}
+  .auth-card{padding:18px}
+  .toast{left:12px;right:12px;max-width:none;bottom:64px}
+  .btn{min-height:38px;max-width:100%}
+  .btn.sm{min-height:32px}
+  .hbar-row{grid-template-columns:86px 1fr 28px}
   .pie-wrap{justify-content:flex-start}
-  .w-table th,.w-table td{padding:8px 9px}
+  .w-table{font-size:12px}
+  .w-table th,.w-table td{padding:7px 8px}
 }
 
 /* Full-page printing (prevents 100vh/overflow clipping so all charts & tables print completely) */
