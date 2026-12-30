@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#271710">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/static/manifest.json">
+<link rel="apple-touch-icon" href="/static/logo.png">
+<title>AI Safety Guardian — Chemical &amp; Industrial Safety Platform</title>
+<link rel="stylesheet" href="/static/style.css?v=24">
+</head>
+<body>
+
+<!-- SIGN IN -->
+<section class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-head">
+      <img src="/static/logo.png" alt="Safety Guardian" class="logo-img">
+      <div><h2>AI Safety Guardian</h2></div>
+    </div>
+    <div class="auth-err" id="authErr" role="alert" hidden></div>
+    <form id="loginForm" class="form-grid">
+      <div class="field full"><label for="loginUser">Username</label><input type="text" id="loginUser" required autocomplete="username"></div>
+      <div class="field full"><label for="loginPass">Password</label><input type="password" id="loginPass" required autocomplete="current-password"></div>
+      <div class="full"><button type="submit" class="btn primary" style="width:100%">Sign in</button></div>
+    </form>
+  </div>
+</section>
+
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<aside id="appSidebar">
+  <div class="brand"><img src="/static/logo.png" alt="Safety Guardian" class="logo-img"><div><b>SAFETY GUARDIAN</b></div><button type="button" class="drawer-close" id="btnCloseDrawer" aria-label="Close menu">✕</button></div>
+  <div class="nav-label">Main</div>
+  <nav aria-label="Main">
+    <button type="button" data-view="overview" aria-current="page"><span class="ic">▦</span>Overview</button>
+    <button type="button" data-view="monitoring"><span class="ic">◉</span>Live Monitoring<span class="pill-live" id="navLive">OFF</span></button>
+    <button type="button" data-view="cameras"><span class="ic">▣</span>Camera &amp; Site Management</button>
+
+    <div class="nav-group">
+      <button type="button" class="nav-parent" aria-expanded="false"><span class="ic">☷</span><span>Workforce Management</span><span class="nav-arrow">▸</span></button>
+      <div class="nav-sub" hidden>
+        <button type="button" data-view="register" data-nav="reg-main">Worker Register</button>
+        <button type="button" data-view="settings" data-nav="w-profiles">Worker Profiles</button>
+        <button type="button" data-view="attendance-hours" data-nav="reg-hours">Total Attendance &amp; Working Hours</button>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <button type="button" class="nav-parent" aria-expanded="false"><span class="ic">⚑</span><span>Incident &amp; Emergency Management</span><span class="pill-count" id="navAlertCount"></span><span class="nav-arrow">▸</span></button>
+      <div class="nav-sub" hidden>
+        <button type="button" data-view="incidents" data-nav="inc-reports" data-scroll="incidentsTbody">Incident Reports</button>
+        <button type="button" data-view="incidents" data-nav="inc-alerts" data-scroll="alertsFeed">Emergency Alerts</button>
+        <button type="button" data-view="audit" data-nav="inc-daily" data-audit-filter="updates">Daily Updates</button>
+      </div>
+    </div>
+
+    <button type="button" data-view="zones" data-nav="zones"><span class="ic">◎</span>Safety Management</button>
+
+    <button type="button" data-view="guardian" data-nav="guardian"><span class="ic"><img src="/static/logo.png" alt="" class="nav-logo-ic white-guardian-logo"></span>Guardian AI Assistant<span class="pill-live on">LIVE</span></button>
+
+    <div class="nav-label">Analytics &amp; Reporting</div>
+    <button type="button" data-view="analytics" data-nav="analytics"><span class="ic">◔</span>Safety Analytics</button>
+    <button type="button" data-view="reports" data-nav="reports"><span class="ic">▥</span>Reports &amp; Statistics</button>
+
+    <div class="nav-label">Administration</div>
+    <button type="button" data-view="users" data-nav="users"><span class="ic">👤</span>User &amp; Role Management</button>
+    <button type="button" data-view="accounts" data-nav="accounts" id="navAccounts" style="display:none"><span class="ic">➕</span>Add New Account</button>
+    <button type="button" data-view="audit" data-nav="audit" data-audit-filter="logins"><span class="ic">≡</span>Audit Logs</button>
+    <button type="button" data-view="system" data-nav="system"><span class="ic">ℹ</span>System Status</button>
+  </nav>
+  <div class="side-foot">
+    <div class="theme-switch" role="group" aria-label="Theme mode">
+      <button type="button" class="theme-btn" id="btnThemeDark" data-theme="dark">☾ Dark</button>
+      <button type="button" class="theme-btn active" id="btnThemeLight" data-theme="light">☀ White</button>
+    </div>
+    <div class="user">
+      <div class="avatar" id="userAvatar">AG</div>
+      <div><b id="userName">Not signed in</b><small id="userRole">Tenant isolated</small></div>
+      <button class="logout-btn" id="btnLogout" title="Sign out">Exit</button>
+    </div>
+  </div>
+</aside>
+
+<main>
+  <div class="mob-appbar">
+    <button type="button" class="mob-menu-btn" id="btnOpenDrawer" aria-label="Open menu">☰</button>
+    <div class="mob-brand"><img src="/static/logo.png" alt="SG"><span>Safety Guardian</span></div>
+    <span class="chip ok" id="mobLiveChip">● Online</span>
+  </div>
+  <header class="topbar">
+    <div class="top-right top-bar-row">
+      <select class="org-select" id="orgSwitcher" hidden aria-label="Switch company"></select>
+      <div class="top-actions-cluster">
+        <button type="button" class="btn primary sm btn-install" id="btnInstallApp">⬇ Download App</button>
+        <div class="clock"><b id="clockT">--:--:--</b><small id="clockD"></small></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button data-view="overview" aria-current="page">Overview</button>
+    <button data-view="monitoring">Live</button>
+    <button data-view="cameras">Cameras</button>
+    <button data-view="register">Workers</button>
+    <button data-view="incidents">Incidents</button>
+    <button data-view="zones">Zones</button>
+    <button data-view="analytics">Analytics</button>
+    <button data-view="settings">Workers Settings</button>
+    <button data-view="system">Status</button>
+    <button type="button" id="btnLogoutMobile">Sign out</button>
+  </nav>
+
+  <div class="banner" id="alertBanner" role="status" aria-live="assertive">
+    <div>
+      <b id="bannerTag">Safety monitoring ready</b>
+      <span id="bannerText"></span>
+    </div>
+    <button class="btn sm" id="bannerAction" hidden>Investigate alerts</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section class="view active" id="view-overview">
+    <div class="greet-banner">
+      <div>
+        <h2 class="greet-title" id="greetTitle">Good Morning, Safety Officer 👋</h2>
+        <div class="greet-meta">
+          <span class="greet-pill" id="greetCamPill">0/0 Cameras Online</span>
+        </div>
+      </div>
+      <div class="group">
+        <button class="btn" data-goto="incidents">Incident reports</button>
+        <button class="btn primary" data-goto="monitoring">Open live monitoring</button>
+      </div>
+    </div>
+
+    <div class="score-priority-grid">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Transparent metrics</div><h3>Plant Safety Score</h3></div><span class="tag live" id="scoreBadge">Monitoring</span></div>
+        <div class="score-layout">
+          <div class="score-ring-box">
+            <svg width="128" height="128" viewBox="0 0 128 128" aria-label="Plant Safety Score">
+              <circle cx="64" cy="64" r="52" fill="none" stroke="#e8e3d9" stroke-width="11"/>
+              <circle id="scoreRingArc" cx="64" cy="64" r="52" fill="none" stroke="#15803d" stroke-width="11" stroke-dasharray="326.73" stroke-dashoffset="49" stroke-linecap="round" transform="rotate(-90 64 64)"/>
+            </svg>
+            <div class="score-ring-txt"><b id="scoreRingVal">—</b><small id="scoreRingLbl">Ready</small></div>
+          </div>
+          <div class="score-rows">
+            <div class="score-row"><span>PPE Compliance</span><b id="scorePpeTxt" style="color:var(--ok)">Waiting</b></div>
+            <div class="score-row"><span>Open Alerts</span><b id="scoreAlertTxt">0 Active</b></div>
+            <div class="score-row"><span>Cameras Online</span><b id="scoreCamTxt">0 / 0</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow" style="color:var(--accent-d)">Daily Safety Copilot</div><h3>Today's Safety Priority</h3></div><span class="tag" id="priorityRiskTag">Normal Risk</span></div>
+        <div class="priority-callout">
+          <b id="priorityTitle">All monitored safety zones are ready</b>
+          <p id="priorityDesc">Start Live Monitoring or open Cameras &amp; Sites to inspect PPE compliance, dangerous areas, and restricted zones.</p>
+        </div>
+        <div class="quick-tools-strip">
+          <button type="button" class="quick-tool-btn" data-goto="monitoring"><span>◉</span>Live Cam</button>
+          <button type="button" class="quick-tool-btn" data-goto="zones"><span>◎</span>Zones</button>
+          <button type="button" class="quick-tool-btn" data-goto="incidents"><span>⚑</span>Incidents</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="card kpi"><div class="row"><span class="eyebrow">Total incidents</span><span class="ico ic-blue">⚑</span></div><div class="val" id="kTotalInc"><span>0</span></div><div class="note" id="kTotalNote">All recorded violations</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Critical</span><span class="ico ic-red">!</span></div><div class="val bad" id="kCritInc"><span>0</span></div><div class="note">Restricted / severe hazard</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">High risk</span><span class="ico ic-amber">▲</span></div><div class="val warn" id="kHighInc"><span>0</span></div><div class="note">PPE &amp; dangerous area</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Medium / Low</span><span class="ico ic-blue">●</span></div><div class="val low" id="kMedLowInc"><span>0</span></div><div class="note">Timely / minor rules</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Resolved</span><span class="ico ic-green">✓</span></div><div class="val ok" id="kResInc"><span>0</span></div><div class="note" id="kPpeNote">PPE: —</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Active cameras</span><span class="ico ic-green">▣</span></div><div class="val" id="kActiveCams"><span>0</span></div><div class="note" id="kAlertsNote">0 active alerts</div></div>
+    </div>
+
+    <!-- Interactive Pie Charts on Overview -->
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Incidents</div><h3>Incidents by violation type</h3></div></div>
+        <div id="ovPieViolations"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Incidents</div><h3>Incidents by severity</h3></div></div>
+        <div id="ovPieSeverity"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Video intelligence</div><h3>Monitoring centre</h3></div><span class="tag" id="tagState">Stopped</span></div>
+        <div id="stageSlot-overview"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Facility layout</div><h3>Active safety zones</h3></div><button class="btn sm" data-goto="zones">Edit zones</button></div>
+        <div class="zones" id="overviewZones"></div>
+        <div class="legend"><span><i class="sw" style="background:#1f8f5c"></i>Safe / Entry</span><span><i class="sw" style="background:#b0741a"></i>Dangerous</span><span><i class="sw" style="background:#b02f47"></i>Restricted</span></div>
+      </div>
+    </div>
+
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Last 14 days</div><h3>Daily incident trend</h3></div></div>
+        <div id="ovTrendChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Latest activity</div><h3>Recent incidents</h3></div><button class="btn sm" data-goto="incidents">Manage all</button></div>
+        <ul class="det-list" id="overviewIncidents"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE MONITORING -->
+  <section class="view" id="view-monitoring">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Live AI safety detection</div><h2>Live monitoring</h2></div>
+      <div class="group">
+        <label for="liveCamSelect" class="eyebrow">Active camera:</label>
+        <select id="liveCamSelect" class="org-select"></select>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card" id="stageHome">
+        <div class="card-head"><div><div class="eyebrow">AI Vision Feed</div><h3>Camera stream</h3></div><span class="tag" id="tagCam1">Browser</span></div>
+        <div id="stageSlot-monitoring"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Right now</div><h3>Worker PPE &amp; Zone Status</h3></div></div>
+        <div id="workerList"><div class="empty"><b>No workers in frame</b>Start monitoring to inspect PPE and zones.</div></div>
+        <div class="card-head" style="margin-top:14px;margin-bottom:8px"><div><div class="eyebrow">Objects</div><h3>Frame detections</h3></div></div>
+        <ul class="det-list" id="liveList"><li class="empty"><span><b>Nothing detected</b>Start monitoring to see objects.</span></li></ul>
+        <div class="statusbar"><span id="fps">— FPS</span><span id="latency">— ms</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><div class="eyebrow">Camera health &amp; AI status</div><h3>Site cameras</h3></div><button class="btn sm" data-goto="cameras">Manage cameras</button></div>
+      <div class="table-wrap">
+        <table class="w-table">
+          <thead><tr><th>Camera ID</th><th>Name</th><th>Site</th><th>Area</th><th>Stream</th><th>Connectivity</th><th>AI Inference</th><th>Last Incident</th></tr></thead>
+          <tbody id="liveCamHealthBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAMERAS & SITES -->
+  <section class="view" id="view-cameras">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Multi-site CCTV &amp; webcam</div><h2>Cameras &amp; sites</h2></div>
+    </div>
+    <div class="card" style="margin-bottom:18px" id="wallCard">
+      <div class="card-head">
+        <div><div class="eyebrow">Live camera wall</div><h3>All cameras at a glance</h3></div>
+        <div class="group">
+          <button type="button" class="btn sm" id="btnWallBrowser">Start all</button>
+          <button type="button" class="btn sm" data-wall-cols="2">2</button><button type="button" class="btn sm active-filter" data-wall-cols="3">3</button><button type="button" class="btn sm" data-wall-cols="4">4</button>
+        </div>
+      </div>
+      <div class="msg" id="wallSummary" style="margin:0 0 12px">Loading cameras…</div>
+      <div class="wall-grid" id="wallGrid"></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Configured feeds</div><h3>Company cameras</h3></div></div>
+        <div class="table-wrap">
+          <table class="w-table">
+            <thead><tr><th>ID</th><th>Camera</th><th>Site / Area</th><th>Run</th><th>Status</th><th>AI</th><th>Actions</th></tr></thead>
+            <tbody id="camerasTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow" id="camFormEyebrow">Register feed</div><h3 id="camFormTitle">Add new camera</h3></div></div>
+        <form id="cameraForm" class="form-grid">
+          <input type="hidden" id="camEditId" value="">
+          <div class="field"><label for="camCode">Camera ID</label><input type="text" id="camCode" placeholder="e.g. CAM-CHEM-04" required></div>
+          <div class="field"><label for="camName">Camera name</label><input type="text" id="camName" placeholder="e.g. Solvent Valve Bay" required></div>
+          <div class="field"><label for="camSiteName">Site / Location</label><input type="text" id="camSiteName" placeholder="Type any site (e.g. Main Gate, Plant A)"></div>
+          <div class="field"><label for="camZoneType">Dedicated Zone</label><select id="camZoneType"><option value="safe">PPE Inspection Zone</option><option value="dangerous">Dangerous Zone</option><option value="restricted">Restricted Zone</option></select></div>
+          <div class="field full"><label for="camArea">Area Label</label><input type="text" id="camArea" placeholder="e.g. Dangerous Process Area" required></div>
+          <div class="field"><label for="camType">Stream type</label><select id="camType"><option value="browser">Device camera (laptop / phone)</option><option value="rtsp">RTSP / IP Camera URL (24/7 capable)</option></select></div>
+          <div class="field"><label for="camUrl">Stream URL</label><input type="text" id="camUrl" placeholder="http://192.168.1.105:8080/shot.jpg or /video"></div>
+          <div class="full"><label class="field-check"><input type="checkbox" id="camAi" checked> Enable AI safety monitoring</label></div>
+          <div class="full"><label class="field-check"><input type="checkbox" id="cam24x7"> Enable 24/7 Background Monitoring (keeps inspecting even when browser is closed)</label></div>
+          <div class="full controls">
+            <button type="submit" class="btn primary" id="camSubmitBtn">Add camera</button>
+            <button type="button" class="btn" id="camCancelBtn" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- INCIDENT REPORTS & ALERTS -->
+  <section class="view" id="view-incidents">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Evidence, alerts &amp; corrective actions</div><h2>Incident reports</h2></div>
+      <div class="group">
+        <button class="btn" id="btnAckAll">Acknowledge all alerts</button>
+        <button class="btn" id="btnExportCsvInc">Export CSV</button>
+        <button class="btn primary" id="btnResolveAll">Resolve all open</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-head"><div><div class="eyebrow">Real-time notifications</div><h3>Active &amp; recent alerts</h3></div><button class="btn sm" id="refreshAlerts">Refresh</button></div>
+      <div id="alertsFeed"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><div class="eyebrow">Violation records</div><h3>Incident log</h3></div></div>
+      <div class="filter-bar">
+        <select id="fStatus"><option value="">All statuses</option><option value="open">Open</option><option value="investigating">Investigating</option><option value="action_taken">Action Taken</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+        <select id="fSeverity"><option value="">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+        <select id="fViolation"><option value="">All violations</option><option value="ppe_helmet">Helmet Violation</option><option value="ppe_vest">Safety Vest Violation</option><option value="zone_restricted">Restricted Zone</option><option value="zone_dangerous">Dangerous Area</option><option value="safety_rule_phone">Prohibited Phone</option></select>
+        <select id="fCamera"><option value="">All cameras</option></select>
+        <input type="date" id="fDateFrom" title="From date">
+        <input type="date" id="fDateTo" title="To date">
+        <button class="btn sm" id="btnApplyFilters">Apply filters</button>
+        <button class="btn sm" id="btnClearFilters">Reset</button>
+      </div>
+      <div class="table-wrap">
+        <table class="w-table">
+          <thead><tr><th>Incident</th><th>Violation</th><th>Severity</th><th>Site / Area</th><th>Camera</th><th>Status</th><th>Evidence &amp; Actions</th><th>Time</th></tr></thead>
+          <tbody id="incidentsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZONES -->
+  <section class="view" id="view-zones">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Per-camera zone rules</div><h2>Safety zones</h2></div>
+      <div class="group">
+        <label for="zoneCamSelect" class="eyebrow">Camera:</label>
+        <select id="zoneCamSelect" class="org-select"></select>
+        <button class="btn" id="btnResetZones">Reset default zones</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Visual overlay</div><h3>640 × 480 Camera zone map</h3></div></div>
+        <div class="zone-preview-wrap"><canvas id="zoneCanvas" width="640" height="480"></canvas></div>
+        
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Configuration</div><h3>Edit zone boundaries</h3></div></div>
+        <div id="zonesEditorList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SAFETY ANALYTICS (GRAPHS & TRENDS) -->
+  <section class="view" id="view-analytics">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Graphs &amp; trend telemetry</div><h2>Safety analytics</h2></div>
+      <div class="group">
+        <button class="btn sm active-filter" data-period="all">All Time</button>
+        <button class="btn sm" data-period="daily">Daily</button>
+        <button class="btn sm" data-period="monthly">Monthly</button>
+        <button class="btn sm" data-period="yearly">Yearly</button>
+        <button class="btn primary sm" id="btnExportCsv">Export CSV</button>
+        <button class="btn sm" id="btnPrintReport">Print Report</button>
+      </div>
+    </div>
+
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Last 14 days</div><h3>Daily incident trend</h3></div></div>
+        <div id="anTrendChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Last 14 days</div><h3>Severity by day</h3></div></div>
+        <div id="anStackedChart"></div>
+      </div>
+    </div>
+
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Time of day</div><h3>Incidents by hour</h3></div></div>
+        <div id="anHourChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Ranking</div><h3>Violations by type</h3></div></div>
+        <div id="anBarViolations"></div>
+      </div>
+    </div>
+
+    <div class="grid-eq">
+      <div class="card bars">
+        <div class="card-head"><div><div class="eyebrow">PPE compliance</div><h3>Helmet &amp; safety vest rates</h3></div></div>
+        <div id="ppeBars"></div>
+      </div>
+      <div class="card bars">
+        <div class="card-head"><div><div class="eyebrow">Affected locations</div><h3>Site, camera &amp; area breakdown</h3></div></div>
+        <div id="siteCamBars"></div>
+      </div>
+    </div>
+
+    <div class="card bars">
+      <div class="card-head"><div><div class="eyebrow">YOLO detections</div><h3>Object classes (latest 50)</h3></div></div>
+      <div id="bars"></div>
+    </div>
+  </section>
+
+  <!-- REPORTS & STATISTICS (PIE CHARTS) -->
+  <section class="view" id="view-reports">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Pie charts &amp; statistical share</div><h2>Reports &amp; statistics</h2></div>
+      <div class="group">
+        <button class="btn sm active-filter" data-period="all">All Time</button>
+        <button class="btn sm" data-period="daily">Daily</button>
+        <button class="btn sm" data-period="monthly">Monthly</button>
+        <button class="btn sm" data-period="yearly">Yearly</button>
+        <button class="btn primary sm" id="btnExportCsvRep">Export CSV</button>
+        <button class="btn sm" id="btnPrintReportRep">Print Report</button>
+      </div>
+    </div>
+
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Share</div><h3>Incidents by violation type</h3></div></div>
+        <div id="anPieViolations"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Share</div><h3>Incident severity distribution</h3></div></div>
+        <div id="anPieSeverity"></div>
+      </div>
+    </div>
+
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Lifecycle</div><h3>Resolution &amp; action status</h3></div></div>
+        <div id="anPieStatus"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Workforce</div><h3>Worker health &amp; clearance</h3></div></div>
+        <div id="anPieWorkerHealth"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKERS SETTINGS -->
+  <section class="view" id="view-settings">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Chemical industry workforce &amp; health</div><h2>Workers settings</h2></div>
+    </div>
+
+    <div class="kpis k4">
+      <div class="card kpi"><div class="row"><span class="eyebrow">Total plant workers</span><span class="ico ic-blue">👥</span></div><div class="val" id="sTotalWorkers"><span>0</span></div><div class="note" id="sIndustryNote">Chemical Industry</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Registered profiles</span><span class="ico ic-green">▤</span></div><div class="val" id="sRegWorkers"><span>0</span></div><div class="note">Workers saved in database</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Illness reported</span><span class="ico ic-amber">+</span></div><div class="val" id="sIllnessCount"><span>0</span></div><div class="note">Workers with health conditions</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Restricted / Leave</span><span class="ico ic-red">!</span></div><div class="val" id="sRestrictedCount"><span>0</span></div><div class="note">Excluded from hazard zones</div></div>
+    </div>
+
+    <div class="grid-eq">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Facility configuration</div><h3>Chemical industry workforce</h3></div></div>
+        <form id="facilityForm" class="form-grid">
+          <div class="field"><label for="facIndustry">Industry type</label><input type="text" id="facIndustry" required></div>
+          <div class="field"><label for="facTotalWorkers">Total workers in plant</label><input type="number" id="facTotalWorkers" min="0" required></div>
+          <div class="field full"><label for="facName">Plant / facility name</label><input type="text" id="facName" required></div>
+          <div class="field"><label for="facShift">Active shift</label><input type="text" id="facShift"></div>
+          <div class="field"><label for="facContact">Emergency contact</label><input type="text" id="facContact"></div>
+          <div class="field full">
+            <label>AI PPE Kit Detection Rules (Saved persistently)</label>
+            <div class="group" style="flex-wrap:wrap;gap:12px;padding-top:4px">
+              <label class="field-check"><input type="checkbox" id="facPpeEnabled" checked> Enable AI PPE Kit Detection</label>
+              <label class="field-check"><input type="checkbox" class="ppe-req-chk" value="helmet" checked> Helmet</label>
+              <label class="field-check"><input type="checkbox" class="ppe-req-chk" value="vest" checked> Safety Vest</label>
+              <label class="field-check"><input type="checkbox" class="ppe-req-chk" value="gloves" checked> Gloves</label>
+              <label class="field-check"><input type="checkbox" class="ppe-req-chk" value="mask" checked> Mask</label>
+            </div>
+          </div>
+          <div class="full controls" style="margin-top:4px"><button type="submit" class="btn primary">Save facility settings</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Worker health registry</div><h3 id="workerFormTitle">Add worker &amp; illness details</h3></div></div>
+        <form id="workerForm" class="form-grid">
+          <input type="hidden" id="wEditId" value="">
+          <div class="field"><label for="wCode">Employee ID</label><input type="text" id="wCode" placeholder="e.g. CHM-104" required></div>
+          <div class="field"><label for="wName">Worker full name</label><input type="text" id="wName" placeholder="e.g. Meera Joshi" required></div>
+          <div class="field"><label for="wDept">Department / Role</label><input type="text" id="wDept" placeholder="e.g. Acid Storage / Reactor" required></div>
+          <div class="field"><label for="wZone">Assigned zone</label><select id="wZone"><option value="Entry / Safe Zone">Entry / Safe Zone</option><option value="Dangerous Process Area">Dangerous Process Area</option><option value="Restricted Hazard Zone">Restricted Hazard Zone</option></select></div>
+          <div class="field">
+            <label for="wIllness">Illness / Medical condition</label>
+            <input type="text" id="wIllness" list="illnessPresets" placeholder="None or specify illness" value="None">
+            <datalist id="illnessPresets">
+              <option value="None">
+              <option value="Asthma / Respiratory sensitivity">
+              <option value="Chemical Skin Allergy / Dermatitis">
+              <option value="Heat Sensitivity / Vertigo">
+              <option value="Hypertension">
+              <option value="Eye / Fume Sensitivity">
+            </datalist>
+          </div>
+          <div class="field"><label for="wFitness">Duty clearance status</label><select id="wFitness"><option value="fit">Fit for duty</option><option value="restricted">Restricted (No hazardous zones)</option><option value="leave">Medical leave</option></select></div>
+          <div class="field full"><label for="wNotes">Medical notes / PPE precautions</label><textarea id="wNotes" placeholder="Optional doctor guidance, inhaler requirement, or chemical restrictions"></textarea></div>
+          <div class="field full">
+            <label class="field-check"><input type="checkbox" id="wCheckedIn"> Mark as Checked In (Always On in Worker Register even if website closes)</label>
+          </div>
+          <div class="full controls" style="margin-top:4px">
+            <button type="submit" class="btn primary" id="wSubmitBtn">Add worker</button>
+            <button type="button" class="btn" id="wCancelBtn" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><div class="eyebrow">Directory</div><h3>Chemical plant workers &amp; illness status</h3></div>
+        <div class="group" style="flex-wrap:wrap">
+          <input type="text" class="search-input" id="workerSearch" placeholder="Search name, ID, or illness…">
+          <button type="button" class="btn sm active-filter" data-w-filter="all">All</button>
+          <button type="button" class="btn sm" data-w-filter="illness">Has illness</button>
+          <button type="button" class="btn sm" data-w-filter="restricted">Restricted / Leave</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="w-table">
+          <thead><tr><th>ID</th><th>Worker</th><th>Department</th><th>Zone</th><th>Illness</th><th>Status</th><th>Duty Check-In</th><th>Notes</th><th>Actions</th></tr></thead>
+          <tbody id="workersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKER REGISTER -->
+  <section class="view" id="view-register">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Attendance from ID-badge scans</div><h2>Worker register</h2></div>
+      <div class="group"><button class="btn" id="btnRegExport">Export CSV</button></div>
+    </div>
+    <div class="kpis k4">
+      <div class="card kpi"><div class="row"><span class="eyebrow">Inside plant now</span><span class="ico ic-green">●</span></div><div class="val ok" id="regInside"><span>0</span></div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Registered workers</span><span class="ico ic-blue">▤</span></div><div class="val" id="regTotal"><span>0</span></div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Total visit days</span><span class="ico ic-amber">◷</span></div><div class="val" id="regVisitDays"><span>0</span></div><div class="note">Days with plant visits</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Total visits till date</span><span class="ico ic-green">✓</span></div><div class="val" id="regVisitsTillDate"><span>0</span></div><div class="note">Stored cumulative visits</div></div>
+    </div>
+    <div class="card">
+      <div class="filter-bar">
+        <input type="text" class="search-input" id="regSearch" placeholder="Search name or worker no.">
+        <select id="regDaysRange" title="Total visit of days">
+          <option value="all">All Visit Days (Till Date)</option>
+          <option value="1">Today (1 Day)</option>
+          <option value="7">Last 7 Days</option>
+          <option value="30">Last 30 Days</option>
+          <option value="month">This Month</option>
+        </select>
+        <input type="date" id="regFrom" title="From date">
+        <input type="date" id="regTo" title="To date">
+        <button class="btn sm" id="btnRegApply">Apply</button>
+        <button class="btn sm" id="btnRegToday">Today</button>
+        <button class="btn sm" id="btnRegClear">Reset</button>
+      </div>
+      <div class="table-wrap">
+        <table class="w-table">
+          <thead><tr><th>Worker no.</th><th>Name</th><th>Department</th><th>Status</th><th>Visits</th><th>Visit days</th><th>Total visits (till date)</th><th>First in</th><th>Last seen / out</th><th>Total time</th><th>Action</th></tr></thead>
+          <tbody id="registerTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOTAL ATTENDANCE & WORKING HOURS -->
+  <section class="view" id="view-attendance-hours">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Stored daily history</div><h2>Total attendance &amp; working hours</h2></div>
+      <div class="group"><button class="btn sm" id="btnRefreshAttendanceHours">Refresh</button></div>
+    </div>
+    <div class="kpis k4">
+      <div class="card kpi"><div class="row"><span class="eyebrow">Inside plant now</span><span class="ico ic-green">●</span></div><div class="val ok" id="ahInside"><span>0</span></div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Registered workers</span><span class="ico ic-blue">▤</span></div><div class="val" id="ahTotal"><span>0</span></div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Total visit days</span><span class="ico ic-amber">◷</span></div><div class="val" id="ahVisitDays"><span>0</span></div><div class="note">Days with plant visits</div></div>
+      <div class="card kpi"><div class="row"><span class="eyebrow">Total visits till date</span><span class="ico ic-green">✓</span></div><div class="val" id="ahVisitsTillDate"><span>0</span></div><div class="note">Stored cumulative visits</div></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div><div class="eyebrow">Stored daily history</div><h3>Day-by-day worker visits &amp; total visits till day</h3></div>
+      </div>
+      <div class="table-wrap">
+        <table class="w-table">
+          <thead><tr><th>Visit date</th><th>Worker no.</th><th>Name</th><th>Visits on day</th><th>Total visits till day</th><th>First in</th><th>Last seen / out</th><th>Day time</th></tr></thead>
+          <tbody id="registerDailyTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUARDIAN AI ASSISTANT -->
+  <section class="view" id="view-guardian">
+    <div class="page-head">
+      <div>
+        <div class="eyebrow" style="color:var(--accent-d)">● Live plant telemetry &amp; safety assistant</div>
+        <h2>GUARDIAN AI Assistant</h2>
+      </div>
+      <div class="group">
+        <button type="button" class="btn sm" id="btnGuardianClear">Clear Chat</button>
+      </div>
+    </div>
+
+    <div class="guardian-layout">
+      <!-- Chat Workspace -->
+      <div class="card guardian-chat-card">
+        <div class="guardian-chat-head">
+          <div class="guardian-id">
+            <div class="guardian-avatar" aria-hidden="true">
+              <img src="/static/logo.png" alt="GUARDIAN" class="white-guardian-logo">
+            </div>
+            <div>
+              <b>GUARDIAN</b>
+              <small><span class="dot"></span> Online · Website, Safety, Monitoring, Workers &amp; Technical Support</small>
+            </div>
+          </div>
+          <span class="tag live" id="guardianModeTag">Online</span>
+        </div>
+
+        <div class="guardian-prompts" id="guardianPrompts">
+          <button type="button" class="g-chip" data-q="What is AI Safety Guardian and how does Live Monitoring work?">Website Assistant</button>
+          <button type="button" class="g-chip" data-q="What should workers do during a chemical gas leakage and why is a helmet necessary?">Industrial Safety</button>
+          <button type="button" class="g-chip" data-q="How many incidents were detected today and are all cameras online?">Live Monitoring</button>
+          <button type="button" class="g-chip" data-q="How many workers are registered, checked in, and what is their working time?">Worker Records</button>
+          <button type="button" class="g-chip" data-q="Why is my mobile or IP camera disconnected and how do I fix it?">Technical Support</button>
+        </div>
+
+        <div class="guardian-messages" id="guardianMessages" aria-live="polite"></div>
+
+        <form id="guardianForm" class="guardian-input-bar">
+          <input type="text" id="guardianInput" placeholder="Message GUARDIAN… (ask about safety, cameras, incidents or workers)" autocomplete="off" required>
+          <button type="submit" class="btn primary" id="guardianSendBtn">Send</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- USER & ROLE MANAGEMENT -->
+  <section class="view" id="view-users">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Active session &amp; account permissions</div><h2>User &amp; role management</h2></div>
+      <button class="btn sm" id="refreshUserProfile">Refresh</button>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Signed-in user</div><h3>Your login details &amp; role</h3></div><span class="tag live" id="uStatusTag">Active</span></div>
+        <dl class="kv" id="userProfileKv"></dl>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Authentication activity</div><h3>Your login history</h3></div></div>
+        <div class="table-wrap">
+          <table class="w-table">
+            <thead><tr><th>Time</th><th>Action</th><th>Details</th></tr></thead>
+            <tbody id="userLoginsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADD NEW ACCOUNT -->
+  <section class="view" id="view-accounts">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Create logins &amp; choose roles</div><h2>Add new account</h2></div>
+      <button class="btn sm" id="refreshAccounts">Refresh</button>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">New login</div><h3>Create an account</h3></div></div>
+        <form id="accountForm" class="form-grid" autocomplete="off">
+          <div class="field"><label for="accRole">Role</label><select id="accRole" required></select></div>
+          <div class="field" id="accOrgField" style="display:none"><label for="accOrg">Company</label><select id="accOrg"></select></div>
+          <div class="field full"><div class="msg" id="accRoleHint" style="margin:0"></div></div>
+          <div class="field"><label for="accFullName">Full name</label><input type="text" id="accFullName" maxlength="100" placeholder="e.g. Rahul Sharma" required></div>
+          <div class="field"><label for="accUsername">Username</label><input type="text" id="accUsername" maxlength="40" placeholder="e.g. rahul.s" autocapitalize="off" required></div>
+          <div class="field"><label for="accPass">Password</label><input type="password" id="accPass" autocomplete="new-password" placeholder="Min. 10 characters" required></div>
+          <div class="field"><label for="accPass2">Confirm password</label><input type="password" id="accPass2" autocomplete="new-password" placeholder="Type the password again" required></div>
+          <div class="field"><label for="accSite">Limit to one site (optional)</label><select id="accSite"></select></div>
+          <div class="field full"><label class="field-check"><input type="checkbox" id="accShowPass"> Show passwords</label></div>
+          <div class="full msg" id="accMsg" style="margin:0">Use at least 10 characters with 3 of: lowercase, uppercase, numbers, symbols.</div>
+          <div class="full controls">
+            <button type="submit" class="btn primary" id="accSubmitBtn">Create account</button>
+            <button type="button" class="btn" id="accGenBtn">Generate strong password</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><div class="eyebrow">Permissions</div><h3>What each role can do</h3></div></div>
+        <dl class="kv" id="accRoleGuide"></dl>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <div class="card-head"><div><div class="eyebrow">Existing logins</div><h3>Accounts <span class="pill" id="accCount">0</span></h3></div></div>
+      <div class="table-wrap">
+        <table class="w-table">
+          <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Company</th><th>Site</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="accountsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUDIT LOGS & DAILY UPDATES -->
+  <section class="view" id="view-audit">
+    <div class="page-head">
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Governance, cameras, zones &amp; website changes</div><h2 id="auditPageTitle">Daily updates &amp; audit logs</h2></div>
+      <div class="group">
+        <button type="button" class="btn sm active-filter" data-audit-tab="logins">Login Entries</button>
+        <button type="button" class="btn sm" data-audit-tab="updates">Daily Updates</button>
+        <button type="button" class="btn sm" data-audit-tab="all">All Events</button>
+        <button class="btn sm" id="refreshAudit">Refresh</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table class="w-table">
+          <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+          <tbody id="auditTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SYSTEM STATUS -->
+  <section class="view" id="view-system">
+    <div class="page-head"><div><div class="eyebrow" style="color:var(--accent-d)">● Diagnostics</div><h2>System status</h2></div></div>
+    <div class="card"><dl class="kv" id="sysKv"></dl></div>
+  </section>
+</main>
+
+<!-- INCIDENT INVESTIGATION & CORRECTIVE ACTION MODAL -->
+<div class="modal-backdrop" id="incidentModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modTitle">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow" id="modMeta">INC-0000</div>
+        <h2 id="modTitle" style="font-size:21px;margin-top:2px">Incident Investigation</h2>
+      </div>
+      <button class="btn sm" id="modClose">Close ✕</button>
+    </div>
+    <div class="ev-grid" id="modEvidence"></div>
+    <div class="grid-eq">
+      <div>
+        <h3 style="font-size:15px;margin-bottom:8px">Incident details &amp; lifecycle</h3>
+        <dl class="kv" id="modKv" style="margin-bottom:14px"></dl>
+        <div class="field" style="margin-bottom:10px">
+          <label for="modStatusSel">Update lifecycle status</label>
+          <div class="group">
+            <select id="modStatusSel"><option value="open">Open</option><option value="investigating">Under Investigation</option><option value="action_taken">Action Taken</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+            <button class="btn primary sm" id="modSaveStatus">Update status</button>
+          </div>
+        </div>
+        <h3 style="font-size:15px;margin:14px 0 8px">Corrective actions history</h3>
+        <div id="modActionsList"></div>
+      </div>
+      <div>
+        <h3 style="font-size:15px;margin-bottom:8px">Record corrective action</h3>
+        <form id="actionForm" class="form-grid">
+          <div class="field full"><label for="actDesc">Action description</label><textarea id="actDesc" placeholder="e.g. Instructed worker to wear hard hat and verified compliance." required></textarea></div>
+          <div class="field"><label for="actPerson">Responsible person</label><input type="text" id="actPerson" required></div>
+          <div class="field"><label for="actVerify">Verification status</label><select id="actVerify"><option value="pending">Pending verification</option><option value="verified">Verified</option></select></div>
+          <div class="field"><label for="actAssign">Assigned date</label><input type="date" id="actAssign"></div>
+          <div class="field"><label for="actComplete">Completion date</label><input type="date" id="actComplete"></div>
+          <div class="field full"><label for="actRemarks">Remarks</label><input type="text" id="actRemarks" placeholder="Supervisor remarks"></div>
+          <div class="field full"><label for="actNewStatus">Set incident status to</label><select id="actNewStatus"><option value="action_taken">Action Taken</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>
+          <div class="full"><button type="submit" class="btn primary">Save corrective action</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<template id="stageTpl">
+  <div class="stage" id="stage">
+    <video id="cam" playsinline muted></video>
+    <img id="out" alt="Annotated camera frame">
+    <span class="badge l" id="bLeft">● Live AI safety detection</span>
+    <span class="badge r" id="bRight">Not recording</span>
+    <div class="overlay" id="overlay">
+      <div class="big">▣</div><h4 id="ovTitle">Live monitoring is stopped</h4><p id="ovText"></p>
+      <button class="btn primary retry" id="retry" hidden>Retry</button>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="group"><button class="btn primary" id="btnMon">Start monitoring</button></div>
+    <div class="group"><button class="btn" id="btnRec" disabled>Start recording</button></div>
+    <div class="group"><button class="btn" id="btnFull" title="Full screen">Fullscreen</button></div>
+    <div class="group"><button class="btn" id="btnFacing" title="Switch front or rear camera on mobile">Lens: Rear</button></div>
+    <select id="camDeviceSelect" class="org-select" hidden aria-label="Select local camera device"></select>
+    <div class="group"><button class="btn primary" id="btnSound">Sound alerts: On</button></div>
+    <div class="group"><label class="eyebrow" for="soundVol">Volume</label><input type="range" id="soundVol" min="10" max="100" value="100"></div>
+    <div class="group"><button class="btn" id="btnTestSiren">Test Red Alert</button></div>
+    <span class="msg" id="msg">Camera is off.</span>
+  </div>
+  <div class="statusbar"><span><i class="dot off" id="stDot"></i><span id="stText">Idle</span></span><span id="ppeModeText">AI model: YOLO11n</span></div>
+</template>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="pie-tooltip" id="pieTooltip"></div>
+<button type="button" class="guardian-fab" id="guardianFab" title="Ask GUARDIAN AI Assistant">
+  <span class="guardian-fab-ic" aria-hidden="true">
+    <img src="/static/logo.png" alt="GUARDIAN" class="white-guardian-logo">
+  </span>
+  <span>Ask GUARDIAN</span>
+</button>
+
+<script src="/static/app.js?v=32"></script>
+</body>
+</html>

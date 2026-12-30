@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts and roles — Safety Guardian</title>
+<style>
+:root{--bg:#f4f2ec;--surface:#fff;--soft:#faf8f4;--line:#e3ddd2;--ink:#1f1916;--ink2:#575049;--ink3:#7a7168;--navy:#271710;--accent:#ea580c;--accent-d:#c2410c;--accent-soft:#fff7ed;--accent-line:#fed7aa;--ok:#15803d;--bad:#dc2626}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:16px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:19px}header small{color:#c4ae9c;display:block;font-size:12px}
+header a{margin-left:auto;color:#fed7aa;text-decoration:none;border:1px solid #4b3023;padding:6px 12px;border-radius:8px;font-size:13px}
+main{max-width:1060px;margin:0 auto;padding:20px 16px 70px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.card h2{font-size:16px;margin-bottom:4px}
+.sub{color:var(--ink3);font-size:13px;margin-bottom:10px}
+.note{background:var(--accent-soft);border:1px solid var(--accent-line);color:#7c2d12;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:13px}
+.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:14px;text-align:center}
+label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:11px 0 3px}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}
+.pw{display:flex;gap:6px}.pw input{flex:1}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent-d)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent-d);color:#fff}
+.btn.danger{color:var(--bad)}.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hint{font-size:12.5px;color:var(--ink3);margin-top:5px;min-height:18px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#eae6de;color:#575049}
+.pill.ok{background:#dcfce7;color:#166534}.pill.off{background:#fee2e2;color:#991b1b}.pill.role{background:#ffedd5;color:#9a3412}
+.u{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--surface)}
+.u.off{opacity:.65;background:var(--soft)}
+.u-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.u-name{font-weight:700;font-size:15px}.u-meta{color:var(--ink3);font-size:12.5px}
+.sp{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.guide div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);font-size:13px;color:var(--ink2)}
+.guide b{display:block;color:var(--ink);margin-bottom:2px}
+.done{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13px;display:none}
+#msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;z-index:9}
+#msg.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Accounts and roles</h1><small id="who">Sign in on the main website first</small></div>
+  <a href="/">← Back to website</a>
+</header>
+<main id="main">
+  <div class="note">Create a login for each person and give it only the role they need. Accounts are switched off, never deleted, so the audit log always shows who did what. Share the password privately.</div>
+
+  <div class="card">
+    <h2>Add an account</h2>
+    <div class="sub">The person signs in with this username and password on the normal login page.</div>
+    <div class="row">
+      <div><label for="fn">Full name</label><input id="fn" maxlength="100" placeholder="e.g. Rahul Sharma" autocomplete="off"></div>
+      <div><label for="un">Username</label><input id="un" maxlength="40" placeholder="e.g. rahul.s" autocomplete="off" autocapitalize="off"></div>
+    </div>
+    <div class="row">
+      <div><label for="role">Role</label><select id="role"></select><div class="hint" id="roleHint"></div></div>
+      <div id="orgBox" style="display:none"><label for="org">Company</label><select id="org"></select></div>
+      <div><label for="site">Limit to one site (optional)</label><select id="site"></select></div>
+    </div>
+    <label for="pw">Password</label>
+    <div class="pw"><input id="pw" type="password" autocomplete="new-password" placeholder="At least 10 characters, 3 kinds of characters">
+      <button class="btn" type="button" id="show">Show</button><button class="btn" type="button" id="gen">Generate</button></div>
+    <div class="actions"><button class="btn primary" id="add" type="button">Create account</button></div>
+    <div class="done" id="done"></div>
+  </div>
+
+  <div class="card"><h2>What each role can do</h2><div class="sub">You can only give roles up to your own level.</div><div class="guide" id="guide"></div></div>
+
+  <h2 style="margin:20px 2px 10px;font-size:16px">Accounts <span class="pill" id="count">0</span></h2>
+  <div id="list"></div>
+</main>
+<div id="msg" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
+  const NAME = { super_admin: "Super admin", company_admin: "Company admin", admin: "Admin", safety_officer: "Safety officer", manager: "Manager", operator: "Operator", viewer: "Viewer" };
+  const label = (r) => NAME[r] || r;
+  let meta = null;
+
+  function say(t) { const m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(say.h); say.h = setTimeout(() => m.classList.remove("show"), 3400); }
+  async function api(url, method, body) {
+    const r = await fetch(url, { method: method || "GET", credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) throw Object.assign(new Error("Please sign in on the main website first, then reload this page."), { fatal: true });
+    if (r.status === 403 && !d.error) throw Object.assign(new Error("Only admins can manage accounts."), { fatal: true });
+    if (r.status === 403 && /Insufficient/.test(d.error)) throw Object.assign(new Error("Only super admins, company admins and admins can manage accounts."), { fatal: true });
+    if (!r.ok) throw new Error(d.error || "Error " + r.status);
+    return d;
+  }
+  function fill(sel, items, first) {
+    sel.textContent = "";
+    if (first) { const o = el("option", "", first); o.value = ""; sel.appendChild(o); }
+    items.forEach((i) => { const o = el("option", "", i.label); o.value = i.value; sel.appendChild(o); });
+  }
+  function sitesFor(orgId) { return (meta.sites || []).filter((s) => !orgId || String(s.organization_id) === String(orgId)); }
+  function refreshSites() {
+    const sup = meta.me.role === "super_admin";
+    fill($("site"), sitesFor(sup ? $("org").value : meta.me.org_id).map((s) => ({ value: s.id, label: s.name })), "All sites of the company");
+  }
+  function roleHint() { const r = meta.roles.find((x) => x.role === $("role").value); $("roleHint").textContent = r ? r.description : ""; }
+
+  async function init() {
+    meta = await api("/api/users/meta");
+    $("who").textContent = "Signed in as " + meta.me.username + " · " + label(meta.me.role);
+    fill($("role"), meta.roles.map((r) => ({ value: r.role, label: label(r.role) })));
+    $("role").value = meta.roles.some((r) => r.role === "operator") ? "operator" : meta.roles[meta.roles.length - 1].role;
+    const sup = meta.me.role === "super_admin";
+    $("orgBox").style.display = sup ? "" : "none";
+    if (sup) fill($("org"), meta.organizations.map((o) => ({ value: o.id, label: o.name })));
+    refreshSites(); roleHint();
+    const g = $("guide"); g.textContent = "";
+    meta.roles.forEach((r) => { const d = el("div"); d.append(el("b", "", label(r.role)), document.createTextNode(r.description)); g.appendChild(d); });
+    await load();
+  }
+
+  async function load() {
+    const d = await api("/api/users");
+    $("count").textContent = String(d.users.length);
+    const box = $("list"); box.textContent = "";
+    d.users.forEach((u) => box.appendChild(card(u)));
+  }
+
+  function card(u) {
+    const c = el("div", "u" + (u.active ? "" : " off"));
+    const top = el("div", "u-top");
+    const left = el("div");
+    left.append(el("div", "u-name", (u.full_name || u.username) + (u.is_self ? "  (you)" : "")),
+      el("div", "u-meta", "@" + u.username + " · " + u.org_name + (u.site_name ? " · " + u.site_name : "")));
+    top.append(left, el("span", "pill role", label(u.role)), el("span", "pill " + (u.active ? "ok" : "off"), u.active ? "Active" : "Switched off"));
+    const sp = el("div", "sp");
+    const canRole = !u.is_self && (meta.roles.some((r) => r.role === u.role) || meta.me.role === "super_admin");
+    if (!u.is_self && canRole) {
+      const edit = el("button", "btn", "Edit"); edit.type = "button"; edit.addEventListener("click", () => editForm(c, u)); sp.appendChild(edit);
+      const pw = el("button", "btn", "Reset password"); pw.type = "button"; pw.addEventListener("click", () => resetForm(c, u)); sp.appendChild(pw);
+      const tg = el("button", "btn" + (u.active ? " danger" : ""), u.active ? "Switch off" : "Switch on"); tg.type = "button";
+      tg.addEventListener("click", async () => {
+        const msg = u.active ? "Switch off " + u.username + "?\n\nThey will be signed out and cannot log in until you switch the account on again." : "Switch on " + u.username + "?";
+        if (!window.confirm(msg)) return;
+        try { await api("/api/users/" + u.id, "PUT", { active: !u.active }); say(u.active ? "Account switched off." : "Account switched on."); load(); } catch (e) { say(e.message); }
+      });
+      sp.appendChild(tg);
+    }
+    top.appendChild(sp); c.appendChild(top); return c;
+  }
+
+  function editForm(c, u) {
+    c.textContent = "";
+    const fn = el("input"); fn.value = u.full_name; fn.maxLength = 100;
+    const role = el("select");
+    meta.roles.forEach((r) => { const o = el("option", "", label(r.role)); o.value = r.role; if (r.role === u.role) o.selected = true; role.appendChild(o); });
+    const site = el("select"); const o0 = el("option", "", "All sites of the company"); o0.value = ""; site.appendChild(o0);
+    sitesFor(u.org_id).forEach((s) => { const o = el("option", "", s.name); o.value = s.id; if (s.id === u.site_id) o.selected = true; site.appendChild(o); });
+    const row = el("div", "row");
+    [["Full name", fn], ["Role", role], ["Site", site]].forEach(([l, i]) => { const w = el("div"); w.append(el("label", "", l), i); row.appendChild(w); });
+    const act = el("div", "actions"); const save = el("button", "btn primary", "Save"); const cancel = el("button", "btn", "Cancel"); save.type = cancel.type = "button";
+    save.addEventListener("click", async () => { try { await api("/api/users/" + u.id, "PUT", { full_name: fn.value, role: role.value, site_id: site.value || null }); say("Saved."); load(); } catch (e) { say(e.message); } });
+    cancel.addEventListener("click", load);
+    act.append(save, cancel); c.append(el("div", "u-name", "Edit @" + u.username), row, act);
+  }
+
+  function resetForm(c, u) {
+    c.textContent = "";
+    const pw = el("input"); pw.type = "password"; pw.autocomplete = "new-password"; pw.placeholder = "New password";
+    const wrap = el("div", "pw"); const show = el("button", "btn", "Show"); const gen = el("button", "btn", "Generate"); show.type = gen.type = "button";
+    show.addEventListener("click", () => { pw.type = pw.type === "password" ? "text" : "password"; show.textContent = pw.type === "password" ? "Show" : "Hide"; });
+    gen.addEventListener("click", () => { pw.value = makePassword(); pw.type = "text"; show.textContent = "Hide"; });
+    wrap.append(pw, show, gen);
+    const act = el("div", "actions"); const save = el("button", "btn primary", "Set password"); const cancel = el("button", "btn", "Cancel"); save.type = cancel.type = "button";
+    save.addEventListener("click", async () => {
+      try { await api("/api/users/" + u.id + "/password", "POST", { password: pw.value }); say("Password changed. Share it with " + u.username + " privately."); load(); } catch (e) { say(e.message); }
+    });
+    cancel.addEventListener("click", load);
+    act.append(save, cancel); c.append(el("div", "u-name", "New password for @" + u.username), wrap, act);
+  }
+
+  function makePassword() {
+    const sets = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnpqrstuvwxyz", "23456789", "!@#$%&*?"];
+    const all = sets.join(""), rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+    const out = sets.map((s) => s[rnd(s.length)]);
+    while (out.length < 14) out.push(all[rnd(all.length)]);
+    for (let i = out.length - 1; i > 0; i--) { const j = rnd(i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+    return out.join("");
+  }
+
+  $("role").addEventListener("change", roleHint);
+  $("org").addEventListener("change", refreshSites);
+  $("show").addEventListener("click", () => { const p = $("pw"); p.type = p.type === "password" ? "text" : "password"; $("show").textContent = p.type === "password" ? "Show" : "Hide"; });
+  $("gen").addEventListener("click", () => { $("pw").value = makePassword(); $("pw").type = "text"; $("show").textContent = "Hide"; });
+  $("add").addEventListener("click", async () => {
+    const btn = $("add"); btn.disabled = true; $("done").style.display = "none";
+    try {
+      const body = { full_name: $("fn").value, username: $("un").value, password: $("pw").value, role: $("role").value, site_id: $("site").value || null };
+      if (meta.me.role === "super_admin" && $("role").value !== "super_admin") body.org_id = $("org").value;
+      const r = await api("/api/users", "POST", body);
+      const d = $("done"); d.textContent = "Account created: " + r.user.username + " (" + label(r.user.role) + "). Share the username and password with them privately.";
+      d.style.display = "block";
+      $("fn").value = $("un").value = $("pw").value = ""; $("pw").type = "password"; $("show").textContent = "Show";
+      load();
+    } catch (e) { say(e.message); } finally { btn.disabled = false; }
+  });
+
+  init().catch((e) => { const m = $("main"); m.textContent = ""; m.appendChild(el("div", "err", e.message)); });
+})();
+</script>
+</body>
+</html>

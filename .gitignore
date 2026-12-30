@@ -1,0 +1,48 @@
+# Python environment
+venv/
+__pycache__/
+*.py[cod]
+
+# Generated files
+recordings/
+evidence/
+runs/
+*.pem
+.secret_key
+mobile_camera_url.txt
+
+# Private settings
+.env
+.env.*
+!.env.example
+
+# Editor settings
+.vscode/
+# Generated
+logs/
+dataset_raw/
+initial_admin_password.txt
+
+# Database and passwords
+*.db
+initial_admin_password.txt
+badges/
+add_accounts.py
+add_account.py
+add_saura.py
+*.bak
+*.before-*
+
+# Private chatbot configuration
+chatbot.env
+.env
+.env.*
+!.env.example
+
+# Private credentials
+.secret_key
+mobile_camera_url.txt
+*.pem
+*.key
+
+chatbot.env

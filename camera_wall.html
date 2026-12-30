@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera Wall · AI Safety Guardian</title>
+<style>
+  :root { --bg:#F6F5FB; --card:#fff; --line:#E7E4F2; --tx:#1A1530; --mu:#6F6A85; --acc:#6D4AFF; --tint:#EFEBFF; --ok:#16A34A; --warn:#D97706; --bad:#DC2626; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#13121A; --card:#1C1B26; --line:#2C2A3A; --tx:#ECEAF6; --mu:#9C98B3; --acc:#9A82FF; --tint:#2A2542; --ok:#34D399; --warn:#FBBF24; --bad:#F87171; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,"Segoe UI",sans-serif; background:var(--bg); color:var(--tx); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:16px 24px; }
+  h1 { font-size:20px; margin:0; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  button,select,input,a.btn { font:inherit; color:var(--tx); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 13px; text-decoration:none; cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.on { background:var(--tint); border-color:var(--acc); color:var(--acc); }
+  main { padding:0 24px 28px; }
+  .chips { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+  .chip { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:10px 18px; min-width:150px; }
+  .chip b { display:block; font-size:24px; } .chip span { color:var(--mu); font-size:12px; }
+  #grid { display:grid; gap:16px; grid-template-columns:repeat(var(--cols,3),minmax(0,1fr)); }
+  @media (max-width:900px) { #grid { grid-template-columns:repeat(1,minmax(0,1fr)); } }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:20px; overflow:hidden; }
+  .tile.bad { border-color:var(--bad); }
+  .vid { position:relative; aspect-ratio:4/3; background:#14161C; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .vid img { width:100%; height:100%; object-fit:cover; display:none; }
+  .vid .ph { color:#9aa0ad; font-size:13px; text-align:center; padding:12px; }
+  .badge { position:absolute; top:10px; padding:3px 10px; border-radius:99px; font-size:11px; font-weight:600; background:rgba(0,0,0,.6); color:#fff; }
+  .b-l { left:10px; } .b-r { right:10px; } .b-bl { top:auto; bottom:10px; left:10px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background:#888; }
+  .dot.live { background:var(--ok); animation:p 1.6s infinite; } .dot.off { background:var(--bad); }
+  @keyframes p { 50% { opacity:.35; } }
+  .meta { padding:12px 14px; display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .meta b { display:block; } .meta small { color:var(--mu); }
+  .counts { text-align:right; white-space:nowrap; font-size:13px; }
+  .v { color:var(--bad); font-weight:700; }
+  .add { border:2px dashed var(--line); background:transparent; border-radius:20px; min-height:260px; display:flex; align-items:center; justify-content:center; color:var(--mu); cursor:pointer; font-size:15px; }
+  .add:hover { border-color:var(--acc); color:var(--acc); }
+  dialog { border:1px solid var(--line); border-radius:20px; background:var(--card); color:var(--tx); width:min(920px,94vw); padding:20px; }
+  dialog::backdrop { background:rgba(10,8,20,.6); }
+  .dlg { display:grid; grid-template-columns:1.4fr 1fr; gap:18px; } @media (max-width:800px) { .dlg { grid-template-columns:1fr; } }
+  .dlg img { width:100%; border-radius:12px; background:#14161C; aspect-ratio:4/3; object-fit:cover; }
+  label { display:block; font-size:12px; color:var(--mu); margin:10px 0 3px; } label input,label select { width:100%; }
+  .sw { display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--tx); font-size:14px; } .sw input { width:auto; }
+  #msg { margin-top:10px; font-size:13px; color:var(--mu); min-height:18px; }
+  .empty { padding:40px; text-align:center; color:var(--mu); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Camera wall</h1>
+  <div class="row">
+    <select id="site"><option value="">All sites</option></select>
+    <button data-c="2">2 per row</button><button data-c="3" class="on">3 per row</button><button data-c="4">4 per row</button>
+    <a class="btn" href="/#monitoring">Live monitoring</a><a class="btn" href="/attendance">Worker register</a>
+  </div>
+</header>
+<main>
+  <div class="chips">
+    <div class="chip"><b id="c-on">–</b><span>Cameras capturing</span></div>
+    <div class="chip"><b id="c-ai">–</b><span>AI watching 24/7</span></div>
+    <div class="chip"><b id="c-w">–</b><span>Workers in frames</span></div>
+    <div class="chip"><b id="c-v">–</b><span>Violations right now</span></div>
+  </div>
+  <div id="grid"></div>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <div><img id="d-img" alt="Selected camera"><div id="d-info" style="margin-top:8px;color:var(--mu);font-size:13px"></div></div>
+    <div>
+      <h2 id="d-title" style="margin:0 0 4px;font-size:18px"></h2>
+      <div id="d-new">
+        <label>Camera ID</label><input id="f-code" placeholder="CAM-CHEM-05">
+        <label>Type</label><select id="f-type"><option value="rtsp">Phone / IP camera (stream URL)</option><option value="browser">Browser camera</option></select>
+      </div>
+      <label>Name</label><input id="f-name">
+      <label>Area</label><input id="f-area" placeholder="Production Floor">
+      <label>Stream URL (leave empty to keep the current one)</label><input id="f-url" placeholder="http://192.168.1.50:8080/video">
+      <div class="sw"><input type="checkbox" id="f-ai"><label for="f-ai" style="margin:0;color:inherit;font-size:14px">AI safety detection on</label></div>
+      <div class="sw"><input type="checkbox" id="f-24"><label for="f-24" style="margin:0;color:inherit;font-size:14px">Watch 24/7 in the background</label></div>
+      <div class="row" style="margin-top:16px"><button class="primary" id="save">Save</button><button id="close">Close</button></div>
+      <div id="msg"></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const tiles = new Map(); let cams = [], editing = null, alive = true;
+const len = x => Array.isArray(x) ? x.length : (Number(x) || 0);
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({ credentials:'same-origin' }, opts));
+  if (r.status === 401) { location.href = '/'; throw new Error('login required'); }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  return { ok:r.ok, status:r.status, j };
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function makeTile(cam) {
+  const root = el('div', 'tile'), vid = el('div', 'vid'), img = el('img'), ph = el('div', 'ph', 'Connecting…');
+  const bl = el('span', 'badge b-l'), br = el('span', 'badge b-r'), bb = el('span', 'badge b-bl');
+  const dot = el('span', 'dot'); bl.append(dot, document.createTextNode('Connecting'));
+  vid.append(img, ph, bl, br, bb);
+  const meta = el('div', 'meta'), left = el('div'), right = el('div', 'counts');
+  const nm = el('b'), sub = el('small'); left.append(nm, sub); meta.append(left, right); root.append(vid, meta);
+  const t = { cam, root, img, ph, bl, dot, br, bb, nm, sub, right, last:0, blob:null, timer:null, state:'' };
+  vid.onclick = () => openDialog(t.cam);
+  tiles.set(cam.id, t); $('grid').insertBefore(root, $('addTile')); paint(t); loop(t); return t;
+}
+function mode(c) { return c.stream_type !== 'rtsp' ? 'browser' : (c.bg_running ? 'ai' : 'preview'); }
+function paint(t) {
+  const c = t.cam, m = mode(c);
+  t.nm.textContent = c.name; t.sub.textContent = `${c.camera_code} · ${c.area || ''}${c.site_name ? ' · ' + c.site_name : ''}`;
+  t.br.textContent = m === 'ai' ? 'AI 24/7' : m === 'preview' ? 'Preview only' : 'Browser camera';
+  t.root.dataset.site = c.site_name || '';
+}
+function setState(t, state, label) {
+  t.state = state; t.bl.lastChild.textContent = label; t.dot.className = 'dot ' + (state === 'live' ? 'live' : state === 'off' ? 'off' : '');
+}
+async function loop(t) {
+  if (!alive || !tiles.has(t.cam.id)) return;
+  const c = t.cam, m = mode(c); let delay = 2500;
+  try {
+    if (m === 'browser') { t.ph.textContent = 'Browser camera. Open Live monitoring to view it.'; setState(t, '', 'Browser'); delay = 15000; }
+    else if (m === 'ai') {
+      const { ok, status, j } = await api(`/api/cameras/${c.id}/latest_frame`);
+      if (ok && j.image) {
+        t.img.src = 'data:image/jpeg;base64,' + j.image; t.img.style.display = 'block'; t.ph.style.display = 'none'; t.last = Date.now();
+        const w = len(j.workers), v = len(j.violations); t.w = w; t.v = v;
+        t.right.replaceChildren(el('div', '', `${w} worker${w === 1 ? '' : 's'}`), el('div', v ? 'v' : '', v ? `${v} violation${v === 1 ? '' : 's'}` : 'All clear'));
+        t.root.classList.toggle('bad', v > 0); setState(t, 'live', 'Capturing'); delay = 1500;
+      } else { t.ph.style.display = 'block'; t.ph.textContent = status === 202 ? 'Waiting for the first frame…' : (j.error || 'No signal'); setState(t, status === 202 ? '' : 'off', status === 202 ? 'Starting' : 'No signal'); }
+    } else {
+      const r = await fetch(`/api/cameras/${c.id}/snapshot`, { credentials:'same-origin' });
+      if (r.status === 401) { location.href = '/'; return; }
+      if (r.ok) {
+        const url = URL.createObjectURL(await r.blob()); if (t.blob) URL.revokeObjectURL(t.blob); t.blob = url;
+        t.img.src = url; t.img.style.display = 'block'; t.ph.style.display = 'none'; t.last = Date.now(); t.right.textContent = 'No AI on this feed'; setState(t, 'live', 'Capturing');
+      } else { const j = await r.json().catch(() => ({})); t.ph.style.display = 'block'; t.ph.textContent = j.error || 'No signal'; setState(t, 'off', 'No signal'); }
+    }
+  } catch (e) { setState(t, 'off', 'No signal'); }
+  t.bb.textContent = t.last ? new Date(t.last).toLocaleTimeString() : '';
+  summary(); t.timer = setTimeout(() => loop(t), delay);
+}
+function summary() {
+  let on = 0, ai = 0, w = 0, v = 0;
+  tiles.forEach(t => { if (t.state === 'live') on++; if (mode(t.cam) === 'ai') ai++; if (t.state === 'live' && mode(t.cam) === 'ai') { w += t.w || 0; v += t.v || 0; } });
+  $('c-on').textContent = `${on} / ${tiles.size}`; $('c-ai').textContent = ai; $('c-w').textContent = w; $('c-v').textContent = v;
+}
+async function refresh() {
+  const { ok, j } = await api('/api/cameras'); if (!ok) return;
+  cams = j.cameras || []; const ids = new Set(cams.map(c => c.id));
+  tiles.forEach((t, id) => { if (!ids.has(id)) { clearTimeout(t.timer); t.root.remove(); tiles.delete(id); } });
+  cams.forEach(c => { const t = tiles.get(c.id); if (t) { t.cam = c; paint(t); } else makeTile(c); });
+  const sites = [...new Set(cams.map(c => c.site_name).filter(Boolean))], sel = $('site'), cur = sel.value;
+  sel.replaceChildren(new Option('All sites', '')); sites.forEach(s => sel.add(new Option(s, s))); sel.value = sites.includes(cur) ? cur : ''; filter();
+}
+function filter() { const s = $('site').value; tiles.forEach(t => { t.root.style.display = !s || t.root.dataset.site === s ? '' : 'none'; }); }
+
+function openDialog(cam) {
+  editing = cam; $('msg').textContent = ''; const isNew = !cam;
+  $('d-new').style.display = isNew ? '' : 'none'; $('d-title').textContent = isNew ? 'Add a camera' : cam.camera_code;
+  $('f-name').value = cam ? cam.name : ''; $('f-area').value = cam ? cam.area : ''; $('f-url').value = '';
+  $('f-url').placeholder = cam && cam.stream_url_masked ? cam.stream_url_masked : 'http://192.168.1.50:8080/video';
+  $('f-ai').checked = cam ? !!cam.ai_enabled : true; $('f-24').checked = cam ? !!cam.monitor_24x7 : false;
+  $('d-img').removeAttribute('src'); $('d-info').textContent = cam ? `${cam.name}: ${cam.status}` : '';
+  $('dlg').showModal();
+}
+setInterval(() => { if (editing && $('dlg').open) { const t = tiles.get(editing.id); if (t && t.img.src) $('d-img').src = t.img.src; } }, 700);
+$('save').onclick = async () => {
+  const body = { name:$('f-name').value.trim(), area:$('f-area').value.trim(), stream_url:$('f-url').value.trim(), ai_enabled:$('f-ai').checked, monitor_24x7:$('f-24').checked };
+  let res;
+  if (editing) { res = await api('/api/cameras/' + editing.id, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }); }
+  else { body.camera_code = $('f-code').value.trim(); body.stream_type = $('f-type').value; res = await api('/api/cameras', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) }); }
+  if (res.ok) { $('msg').textContent = 'Saved.'; await refresh(); setTimeout(() => $('dlg').close(), 500); } else $('msg').textContent = res.j.error || 'Could not save (admin role needed).';
+};
+$('close').onclick = () => $('dlg').close();
+$('site').onchange = filter;
+document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('on', x === b)); $('grid').style.setProperty('--cols', b.dataset.c);
+});
+const add = el('div', 'add', '+ Add a camera'); add.id = 'addTile'; add.onclick = () => openDialog(null); $('grid').append(add);
+document.addEventListener('visibilitychange', () => { alive = !document.hidden; if (alive) tiles.forEach(loop); });
+refresh(); setInterval(refresh, 20000);
+</script>
+</body>
+</html>

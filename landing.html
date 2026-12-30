@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Safety Guardian — AI workplace safety for chemical &amp; industrial plants</title>
+<meta name="description" content="AI Safety Guardian watches your cameras for missing PPE, dangerous and restricted zones, fire and falls, and sounds the alarm in your control room.">
+<meta name="theme-color" content="#120b07">
+<link rel="icon" type="image/png" id="favicon" href="/static/logo.png">
+<style>
+:root{
+  --bg:#120b07;--bg2:#1a100a;--panel:#201309;--panel2:#2a1a0f;--line:#3d2617;
+  --ink:#f8f1ea;--mute:#bba995;--dim:#8a7765;
+  --accent:#ea580c;--accent2:#fb923c;--red:#ef4444;--green:#22c55e;--purple:#a855f7;--amber:#f59e0b;
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+section{padding:92px 0;position:relative;scroll-margin-top:60px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2)}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--accent)}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.08}
+h2{font-size:clamp(30px,4.2vw,48px);font-weight:800;margin:14px 0 14px}
+.lead{color:var(--mute);font-size:18px;max-width:640px}
+.center{text-align:center}.center .lead{margin:0 auto}.center .eyebrow{justify-content:center}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto 0;z-index:50;background:rgba(18,11,7,.78);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav-in{display:flex;align-items:center;gap:26px;height:68px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:-.01em;font-size:20px}
+.brand .logo{height:40px;width:auto;display:block;filter:drop-shadow(0 4px 14px rgba(56,140,255,.3))}
+.links{display:flex;gap:24px;margin-left:auto;font-size:14px;color:var(--mute)}
+.links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 22px;border-radius:12px;border:1px solid var(--line);background:transparent;font-weight:700;font-size:15px;transition:.18s}
+.btn:hover{border-color:var(--accent2);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));border-color:transparent;color:#1b0b02;box-shadow:0 10px 30px -10px rgba(234,88,12,.7)}
+.btn.primary:hover{box-shadow:0 14px 38px -8px rgba(234,88,12,.9)}
+.nav-cta{padding:9px 18px;font-size:14px}
+.burger{display:none;background:none;border:1px solid var(--line);border-radius:10px;width:42px;height:42px;margin-left:auto;font-size:20px}
+
+/* hero */
+.hero{padding:150px 0 70px;background:
+  radial-gradient(900px 480px at 78% 8%,rgba(234,88,12,.22),transparent 60%),
+  radial-gradient(700px 400px at 5% 30%,rgba(168,85,247,.10),transparent 60%),var(--bg)}
+.hero-grid{display:grid;grid-template-columns:1.02fr 1fr;gap:46px;align-items:center}
+.hero h1{font-size:clamp(40px,6vw,70px);font-weight:800;margin:18px 0 20px}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent2),#ffd7b3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:19px}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
+.pill{font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mute);background:rgba(255,255,255,.02)}
+.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.feed-card{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,#3a2314,#1a0f08);border:1px solid var(--line);box-shadow:0 40px 90px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.03) inset}
+.feed-card canvas{width:100%;height:auto;display:block;border-radius:14px;background:#0c0704}
+.float-chip{position:absolute;padding:9px 14px;border-radius:12px;font-size:12.5px;font-weight:700;background:rgba(20,12,7,.92);border:1px solid var(--line);backdrop-filter:blur(8px);display:flex;gap:8px;align-items:center;box-shadow:0 14px 30px -12px #000}
+.float-chip.a{left:-20px;bottom:42px}.float-chip.b{right:-14px;top:36px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:70px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}
+.stat{padding:26px 24px;border-right:1px solid var(--line)}
+.stat:last-child{border:0}
+.stat b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;color:var(--accent2)}
+.stat span{color:var(--mute);font-size:14px}
+
+/* demo */
+#demo{background:linear-gradient(180deg,var(--bg),var(--bg2) 20%,var(--bg2) 80%,var(--bg))}
+.demo{display:grid;grid-template-columns:330px 1fr;gap:22px;margin-top:44px}
+.tabs{display:flex;flex-direction:column;gap:10px}
+.tab{display:flex;gap:14px;text-align:left;padding:16px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);transition:.18s;align-items:flex-start}
+.tab:hover{border-color:#6b4026}
+.tab .ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:var(--panel2)}
+.tab b{display:block;font-size:15.5px}
+.tab small{display:block;color:var(--mute);font-size:13px;margin-top:2px;line-height:1.4}
+.tab.on{background:var(--panel2);border-color:var(--accent)}
+.tab.on .ic{background:var(--accent);color:#1b0b02}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:rgba(245,158,11,.16);color:var(--amber);margin-left:6px;vertical-align:2px}
+.stage{border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:12px;min-width:0}
+.stage canvas{width:100%;height:auto;display:block;border-radius:14px;background:#0c0704}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 6px 4px}
+.ctrl .btn{padding:9px 16px;font-size:14px;border-radius:10px}
+.ctrl .btn.on{border-color:var(--green);color:#86efac}
+.vol{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;margin-left:auto}
+input[type=range]{accent-color:var(--accent);width:110px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg2)}
+.box h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+#feed{list-style:none;display:flex;flex-direction:column;gap:7px;min-height:118px;font-size:13.5px}
+#feed li{display:flex;gap:9px;align-items:flex-start;animation:in .3s}
+#feed li time{color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+#feed li i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+#real{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--mute);min-height:118px}
+#real li::before{content:"✓ ";color:var(--green);font-weight:800}
+.note{font-size:12.5px;color:var(--dim);margin-top:12px}
+
+/* features */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:46px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:26px;background:var(--panel);transition:.2s;position:relative;overflow:hidden}
+.card:hover{border-color:#6b4026;transform:translateY(-3px)}
+.card .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:rgba(234,88,12,.14);margin-bottom:18px}
+.card h3{font-size:19px;margin-bottom:8px}
+.card p{color:var(--mute);font-size:15px}
+.card.wide{grid-column:span 2}
+.bars{display:flex;gap:7px;align-items:flex-end;height:78px;margin-top:20px}
+.bars i{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--accent2),var(--accent));opacity:.85;animation:grow 1.4s ease both}
+@keyframes grow{from{height:6px!important}}
+
+/* alarms */
+.alarms{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:46px}
+.alarm{border-radius:var(--r);padding:22px 18px;border:1px solid var(--line);background:var(--panel);text-align:left}
+.alarm .sw{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:21px;margin-bottom:14px}
+.alarm h3{font-size:16.5px;margin-bottom:6px}
+.alarm p{font-size:13.5px;color:var(--mute);min-height:60px}
+.alarm button{margin-top:14px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:700;font-size:13.5px}
+.alarm button:hover{border-color:var(--accent2)}
+.alarm button.playing{background:var(--accent);color:#1b0b02;border-color:transparent}
+
+/* how */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:46px;counter-reset:s}
+.step{border-radius:var(--r);padding:28px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));counter-increment:s}
+.step::before{content:"0" counter(s);font-size:42px;font-weight:800;color:var(--accent);opacity:.9;display:block;margin-bottom:10px;letter-spacing:-.03em}
+.step h3{font-size:21px;margin-bottom:8px}.step p{color:var(--mute)}
+.road{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:34px;position:relative}
+.road::before{content:"";position:absolute;left:6%;right:6%;top:20px;height:2px;background:linear-gradient(90deg,var(--accent),var(--line))}
+.rs{padding:0 14px;text-align:center;position:relative}
+.rs .n{width:42px;height:42px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-weight:800;background:var(--bg);border:2px solid var(--accent);color:var(--accent2)}
+.rs b{display:block;margin-bottom:4px}.rs span{color:var(--mute);font-size:14px}
+
+/* ai chat */
+.ai{display:grid;grid-template-columns:1fr 1fr;gap:46px;align-items:center}
+.chat{border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:12px 15px;border-radius:14px;font-size:14.5px}
+.msg.u{align-self:flex-end;background:var(--accent);color:#1b0b02;font-weight:600;border-bottom-right-radius:4px}
+.msg.b{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.b ul{margin:6px 0 0 18px;color:var(--mute)}
+.badge{display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:800;letter-spacing:.06em;color:#86efac;margin-top:9px;text-transform:uppercase}
+.list{list-style:none;margin-top:22px;display:flex;flex-direction:column;gap:12px}
+.list li{display:flex;gap:12px;color:var(--mute)}
+.list li::before{content:"✓";flex:none;width:22px;height:22px;border-radius:50%;background:rgba(34,197,94,.15);color:var(--green);display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:2px}
+
+.cta{margin:30px 0 0;border-radius:28px;padding:70px 30px;text-align:center;background:
+  radial-gradient(600px 260px at 50% 0%,rgba(251,146,60,.35),transparent 70%),linear-gradient(180deg,#3a2012,#1d1009);border:1px solid #5b3520}
+.cta h2{margin-top:0}
+footer{border-top:1px solid var(--line);padding:38px 0 50px;margin-top:70px;color:var(--dim);font-size:14px}
+.foot{display:flex;gap:30px;flex-wrap:wrap;align-items:center}
+.foot .links{margin-left:auto}
+
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.dot,.bars i{animation:none}html{scroll-behavior:auto}}
+
+@media (max-width:980px){
+  .links{display:none;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;background:var(--bg2);border-bottom:1px solid var(--line);margin:0;padding:8px 22px 18px}
+  .links.open{display:flex}.links a{padding:13px 0;border-bottom:1px solid var(--line)}
+  .burger{display:block}.nav-cta{display:none}
+  .hero-grid,.ai,.demo{grid-template-columns:1fr}
+  .tabs{flex-direction:row;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+  .tab{min-width:250px;scroll-snap-align:start}
+  .grid{grid-template-columns:1fr 1fr}.card.wide{grid-column:span 2}
+  .alarms{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr}.road{grid-template-columns:1fr 1fr;row-gap:28px}.road::before{display:none}
+  .stats{grid-template-columns:1fr 1fr}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .float-chip.a{left:6px}.float-chip.b{right:6px}
+}
+@media (max-width:600px){
+  section{padding:64px 0}.hero{padding-top:118px}
+  .grid,.alarms{grid-template-columns:1fr}.card.wide{grid-column:auto}
+  .split{grid-template-columns:1fr}.vol{margin-left:0}
+  .foot .links{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a href="#top" class="brand" aria-label="Safety Guardian home"><img data-logo alt="" class="logo" width="44" height="40"><span>Safety Guardian</span></a>
+    <div class="links" id="links">
+      <a href="#features">Features</a>
+      <a href="#demo">Live demos</a>
+      <a href="#alarms">Alarms</a>
+      <a href="#how">How it works</a>
+      <a href="#ai">GUARDIAN AI</a>
+      <a href="#security">Security</a>
+    </div>
+    <a class="btn primary nav-cta" href="/dashboard" data-app>Open dashboard</a>
+    <button class="burger" id="burger" aria-label="Menu">☰</button>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">AI workplace safety · chemical &amp; industrial plants</span>
+      <h1>Catch unsafe moments <em>before</em> they become incidents.</h1>
+      <p class="lead">AI Safety Guardian watches your cameras for missing PPE, dangerous and restricted zones, fire and falls, and sounds a loud alarm in your control room the moment something is wrong.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="#demo">▶ Try the live demos</a>
+        <a class="btn" href="/dashboard" data-app>Open dashboard</a>
+      </div>
+      <div class="pill-row">
+        <span class="pill"><i style="background:#22c55e"></i>PPE check</span>
+        <span class="pill"><i style="background:#ef4444"></i>Dangerous zone</span>
+        <span class="pill"><i style="background:#a855f7"></i>Restricted zone</span>
+        <span class="pill"><i style="background:#f59e0b"></i>Fire</span>
+        <span class="pill"><i style="background:#38bdf8"></i>Fall detection</span>
+      </div>
+    </div>
+    <div class="feed-card">
+      <canvas id="heroCanvas" aria-label="Animated example of a camera feed with PPE detection"></canvas>
+      <div class="float-chip a"><span class="dot"></span>Control-room alarm armed</div>
+      <div class="float-chip b">🛡 4 PPE items checked</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="stats reveal">
+      <div class="stat"><b>5</b><span>alarm types, each with its own sound</span></div>
+      <div class="stat"><b>4</b><span>PPE items checked: helmet, vest, gloves, mask</span></div>
+      <div class="stat"><b>Any</b><span>camera: phone, webcam or IP / RTSP stream</span></div>
+      <div class="stat"><b>24/7</b><span>background monitoring, even with the browser closed</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="eyebrow">Live demos</span>
+      <h2>See every alarm in action.</h2>
+      <p class="lead">Pick a situation. Watch the AI detect it, log the incident and raise the alarm, exactly as it does on the monitoring-room screen.</p>
+    </div>
+
+    <div class="demo reveal">
+      <div class="tabs" id="tabs"></div>
+      <div class="stage">
+        <canvas id="demoCanvas" aria-label="Interactive safety demo"></canvas>
+        <div class="ctrl">
+          <button class="btn" id="replay">↻ Replay</button>
+          <button class="btn" id="soundBtn">🔇 Sound off — tap to hear alarms</button>
+          <label class="vol">Volume <input type="range" id="vol" min="5" max="100" value="45"></label>
+        </div>
+        <div class="split">
+          <div class="box"><h4>Incident feed</h4><ul id="feed"></ul></div>
+          <div class="box"><h4>What the real system does</h4><ul id="real"></ul></div>
+        </div>
+        <p class="note">Demo scenes are simulated animations. Alarms are loud on purpose, so sound stays off until you turn it on.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="eyebrow">Everything in one dashboard</span>
+      <h2>One platform for the whole safety desk.</h2>
+      <p class="lead">From the camera to the incident report, every step is in the same website, with no extra hardware to buy.</p>
+    </div>
+    <div class="grid">
+      <div class="card reveal"><div class="ic">🦺</div><h3>Live PPE monitoring</h3><p>Every frame is checked for helmet, vest, gloves and mask. Choose which items are required for your plant.</p></div>
+      <div class="card reveal"><div class="ic">🚧</div><h3>Safety zones</h3><p>Draw dangerous, restricted and safe areas right on the camera picture. Enter one without permission and the alarm sounds.</p></div>
+      <div class="card reveal"><div class="ic">🔥</div><h3>Fire emergency alerts</h3><p>A fire event raises the highest-priority red alert alarm and takes priority over every other alarm.</p></div>
+      <div class="card reveal"><div class="ic">🧍<span style="font-size:14px">⤵</span></div><h3>Fall detection <span class="tag">Preview</span></h3><p>Spot a worker who has fallen and is not getting up. Shown in the demo above as a preview of what is coming.</p></div>
+      <div class="card reveal"><div class="ic">📢</div><h3>Control-room alarms</h3><p>Loud, continuous, high-pitched sirens play from the monitoring-room PC. Each situation has its own sound, so everyone knows what is wrong.</p></div>
+      <div class="card reveal"><div class="ic">📷</div><h3>Cameras &amp; sites</h3><p>Use a phone camera, a webcam or any IP / RTSP stream. Run several cameras and sites, with 24/7 background monitoring.</p></div>
+      <div class="card wide reveal"><div class="ic">📊</div><h3>Safety analytics</h3><p>Pie, line, column, stacked and bar charts show which violations happen, where and when, so you can fix the cause and not only the symptom.</p>
+        <div class="bars" aria-hidden="true"><i style="height:38%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:84%"></i><i style="height:56%"></i><i style="height:72%"></i><i style="height:40%"></i><i style="height:66%"></i><i style="height:30%"></i><i style="height:52%"></i></div></div>
+      <div class="card reveal"><div class="ic">📝</div><h3>Incident reports</h3><p>Every alert becomes an incident you can open, investigate and resolve. Export to CSV or print the full page.</p></div>
+      <div class="card reveal"><div class="ic">👷</div><h3>Worker register</h3><p>Check workers in and out, see who is on duty, and keep total working time and visit history per person.</p></div>
+      <div class="card reveal"><div class="ic">🪪</div><h3>Signed ID badges</h3><p>Print QR badges that are digitally signed, so a copied or edited badge is rejected.</p></div>
+      <div class="card reveal"><div class="ic">🤖</div><h3>GUARDIAN AI assistant</h3><p>Ask about safety rules, the website or live numbers. Answers your Safety Officer approved are used first, and you can teach it new ones.</p></div>
+      <div class="card reveal"><div class="ic">📲</div><h3>Push alerts</h3><p>Send alerts to Telegram or any webhook, so the right person knows even away from the control room.</p></div>
+      <div class="card reveal"><div class="ic">🔐</div><h3>Roles &amp; audit log</h3><p>Company Admin, Manager, Safety Officer, Operator and Worker roles. Every important action is recorded in the audit log.</p></div>
+      <div class="card reveal"><div class="ic">📱</div><h3>Works on phones</h3><p>Open it on any phone or install it like an app, with dark and light themes and settings that are remembered.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="alarms" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="eyebrow">Hear each alarm</span>
+      <h2>Five situations. Five sounds you can tell apart.</h2>
+      <p class="lead">Sirens repeat until the situation is cleared. They play from the monitoring-room PC, not from extra hardware. Press play for a short sample.</p>
+    </div>
+    <div class="alarms" id="alarmCards"></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="eyebrow">How it works</span>
+      <h2>See. Detect. Act.</h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><h3>See</h3><p>Connect a phone, webcam or IP camera. The picture is analysed continuously by the AI, in the browser tab or in the background on the plant PC.</p></div>
+      <div class="step reveal"><h3>Detect</h3><p>The detector finds people, checks their PPE and compares their position with the zones you drew, and watches for fire and falls.</p></div>
+      <div class="step reveal"><h3>Act</h3><p>The alarm sounds in the control room, an incident is logged with the camera, zone and time, and push alerts go out if you set them up.</p></div>
+    </div>
+    <div class="road reveal">
+      <div class="rs"><div class="n">1</div><b>Connect cameras</b><span>Add each camera and site</span></div>
+      <div class="rs"><div class="n">2</div><b>Draw zones</b><span>Danger, restricted, safe</span></div>
+      <div class="rs"><div class="n">3</div><b>Register workers</b><span>Badges and duty status</span></div>
+      <div class="rs"><div class="n">4</div><b>Go live</b><span>Start monitoring 24/7</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="ai" style="background:var(--bg2)">
+  <div class="wrap ai">
+    <div class="reveal">
+      <span class="eyebrow">GUARDIAN AI</span>
+      <h2>An assistant that learns your plant.</h2>
+      <p class="lead">Ask in plain words. Guardian answers from procedures your Safety Officer approved, and from your live data.</p>
+      <ul class="list">
+        <li>Approved answers come first, and they are the same every time</li>
+        <li>Questions it could not answer are queued so you can teach it</li>
+        <li>Workers' medical details are never shown</li>
+        <li>Live counts for cameras, incidents and alerts, straight from your system</li>
+      </ul>
+    </div>
+    <div class="chat reveal">
+      <div class="msg u">What do I do in a gas leak?</div>
+      <div class="msg b"><b>Chemical gas leak</b>
+        <ul><li>Stop work and avoid switches or flames</li><li>Move upwind to the nearest safe exit</li><li>Go to the assembly point and report to the control room</li></ul>
+        <div class="badge">✔ Verified answer</div></div>
+      <div class="msg u">How many cameras are online?</div>
+      <div class="msg b">Live status: <b>3 of 4</b> cameras are online.<div class="badge" style="color:#7dd3fc;display:flex">● Live data</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="security">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="eyebrow">Built for real plants</span>
+      <h2>Private, controlled and auditable.</h2>
+      <p class="lead">Each company sees only its own data. You decide who can change what.</p>
+    </div>
+    <div class="grid">
+      <div class="card reveal"><div class="ic">🏢</div><h3>Separate companies</h3><p>Data is kept apart per company and per site, so one team never sees another's cameras or workers.</p></div>
+      <div class="card reveal"><div class="ic">🔑</div><h3>Sign-in every time</h3><p>You are asked for your username and password every time the website is reopened.</p></div>
+      <div class="card reveal"><div class="ic">🧾</div><h3>Asks before deleting</h3><p>Deleting a camera, zone or worker needs a confirmation, and the action is written to the audit log.</p></div>
+    </div>
+    <div class="cta reveal">
+      <h2>Ready to watch your plant?</h2>
+      <p class="lead" style="margin:0 auto 26px">Open the dashboard, add a camera and run your first monitoring session in minutes.</p>
+      <div class="cta-row" style="justify-content:center;margin:0">
+        <a class="btn primary" href="/dashboard" data-app>Open the dashboard</a>
+        <a class="btn" href="#demo">Replay the demos</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div class="brand" style="color:var(--ink)"><img data-logo alt="" class="logo" width="38" height="34"><span>Safety Guardian</span></div>
+    <span>© AI Safety Guardian. Chemical &amp; industrial safety monitoring.</span>
+    <div class="links" style="display:flex;position:static;flex-direction:row;background:none;border:0;padding:0">
+      <a href="#features">Features</a><a href="#demo">Demos</a><a href="/dashboard" data-app>Sign in</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var LOGO="/static/logo.png";
+var APP_URL="/dashboard";
+document.querySelectorAll("img[data-logo]").forEach(function(i){i.src=LOGO});
+document.getElementById("favicon").href=LOGO;
+document.querySelectorAll("[data-app]").forEach(function(a){a.setAttribute("href",APP_URL)});
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- nav ---------- */
+$("burger").addEventListener("click",function(){$("links").classList.toggle("open")});
+$("links").addEventListener("click",function(e){if(e.target.tagName==="A")$("links").classList.remove("open")});
+
+/* ---------- reveal on scroll ---------- */
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12});
+document.querySelectorAll(".reveal").forEach(function(el){io.observe(el)});
+
+/* ---------- alarm sounds (Web Audio) ---------- */
+var AC=null,master=null,vol=.45,soundOn=false,alarmTimer=null,alarmKind=null;
+function ensureAudio(){
+  if(!AC){
+    var C=window.AudioContext||window.webkitAudioContext; if(!C)return false;
+    AC=new C(); master=AC.createGain(); master.gain.value=vol*.35;
+    var comp=AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+  }
+  if(AC.state==="suspended")AC.resume();
+  return true;
+}
+function setVol(v){vol=v;if(master)master.gain.value=v*.35}
+function tone(type,f0,f1,dur,gain){
+  var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(f0,t);
+  if(f1&&f1!==f0)o.frequency.linearRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+.01);
+  g.gain.setValueAtTime(gain,t+dur-.02);g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);
+}
+var PATTERNS={
+  ppe:{every:360,play:function(){tone("square",2100,2100,.15,.9)}},
+  danger:{every:700,play:function(){tone("sawtooth",1400,1400,.52,.8);tone("sawtooth",1470,1470,.52,.8)}},
+  restricted:{every:1100,play:function(){tone("triangle",800,2100,1.0,1)}},
+  fire:{every:400,play:function(){tone("square",1800,1800,.19,.9);setTimeout(function(){if(alarmKind==="fire")tone("square",2600,2600,.19,.9)},200)}},
+  fall:{every:1300,play:function(){[0,260,520].forEach(function(d){setTimeout(function(){if(alarmKind==="fall")tone("square",2400,2400,.12,.9)},d)})}}
+};
+function startAlarm(kind){
+  if(!soundOn||!AC)return;
+  if(alarmKind===kind)return;
+  stopAlarm();
+  var p=PATTERNS[kind];if(!p)return;
+  alarmKind=kind;p.play();alarmTimer=setInterval(p.play,p.every);
+}
+function stopAlarm(){if(alarmTimer){clearInterval(alarmTimer);alarmTimer=null}alarmKind=null}
+
+/* ---------- scenarios ---------- */
+var GY=498,SCALE=1.55;
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function lerp(a,b,k){return a+(b-a)*clamp(k,0,1)}
+function seg(t,a,b){return clamp((t-a)/(b-a),0,1)}
+var FULL={helmet:true,vest:true,gloves:true,mask:true};
+
+var SCEN={
+  ppe:{
+    title:"No PPE kit",icon:"🦺",sub:"Worker enters without helmet or vest",color:"#ef4444",dur:13,
+    zones:[{x1:60,x2:560,kind:"safe",label:"SAFE AREA"}],
+    events:[{t:3.4,lvl:"bad",txt:"CAM-01: NO HELMET · NO VEST detected"},{t:3.6,lvl:"bad",txt:"Incident logged · warning beep started"},{t:8.2,lvl:"ok",txt:"PPE compliant — alarm cleared automatically"}],
+    real:["Warning beep plays continuously on the monitoring-room PC","Incident saved with camera, zone and time","Clears by itself when the worker is wearing the full kit"],
+    state:function(t){
+      var x=lerp(-40,360,seg(t,0,3.4));if(t>9.8)x=lerp(360,1040,seg(t,9.8,13));
+      var walking=(t<3.4)||(t>9.8);
+      var on=t>=8.2;
+      var ppe={helmet:on,vest:on,gloves:true,mask:on};
+      var bad=(t>=3.4&&t<8.2);
+      var tags=[];
+      if(t>=2.6){
+        if(bad){tags.push({p:"head",txt:"NO HELMET 0.91",bad:1});tags.push({p:"body",txt:"NO VEST 0.88",bad:1})}
+        else tags.push({p:"full",txt:"PERSON · PPE OK 0.96",bad:0});
+      }
+      return{workers:[{x:x,walking:walking,ppe:ppe,tags:tags}],alarm:bad?"ppe":null,status:bad?"ALERT · NO PPE KIT":"SAFE",lvl:bad?"warn":"ok"};
+    }},
+  danger:{
+    title:"Dangerous zone",icon:"⚠️",sub:"Worker steps into a hazard area",color:"#ef4444",dur:13,
+    zones:[{x1:590,x2:850,kind:"danger",label:"DANGEROUS ZONE"}],
+    events:[{t:4.3,lvl:"bad",txt:"CAM-01: worker entered DANGEROUS ZONE"},{t:4.4,lvl:"bad",txt:"Factory buzzer started · incident logged"},{t:8.4,lvl:"ok",txt:"Worker left the zone — buzzer stopped"}],
+    real:["Factory buzzer sounds continuously while anyone is inside","Incident saved with zone name, camera and time","Push alert to Telegram or webhook if configured"],
+    state:function(t){
+      var x;if(t<4.3)x=lerp(-40,560,seg(t,0,4.3));else if(t<8)x=lerp(560,640,seg(t,4.3,8));else x=lerp(640,300,seg(t,8,11.5));
+      var inside=x>=580&&x<=860&&t>=4.2&&t<8.4;
+      var tags=[];if(t>=3)tags.push(inside?{p:"full",txt:"IN DANGEROUS ZONE 0.94",bad:1}:{p:"full",txt:"PERSON · PPE OK 0.95",bad:0});
+      return{workers:[{x:x,walking:t<11.5,flip:t>=8,ppe:FULL,tags:tags}],alarm:inside?"danger":null,status:inside?"ALERT · DANGEROUS ZONE":"SAFE",lvl:inside?"bad":"ok"};
+    }},
+  restricted:{
+    title:"Restricted zone",icon:"⛔",sub:"Unauthorised entry to a no-go area",color:"#a855f7",dur:13,
+    zones:[{x1:590,x2:850,kind:"restricted",label:"RESTRICTED ZONE"}],
+    events:[{t:4.3,lvl:"bad",txt:"CAM-01: UNAUTHORISED ENTRY — RESTRICTED ZONE"},{t:4.4,lvl:"bad",txt:"Evacuation whoop started · incident logged"},{t:8.4,lvl:"ok",txt:"Area clear — alarm stopped"}],
+    real:["Evacuation whoop plays continuously until the area is clear","Marked as a high-severity incident","Visible on the live dashboard and in analytics"],
+    state:function(t){
+      var x;if(t<4.3)x=lerp(-40,560,seg(t,0,4.3));else if(t<8)x=lerp(560,650,seg(t,4.3,8));else x=lerp(650,300,seg(t,8,11.5));
+      var inside=x>=580&&x<=860&&t>=4.2&&t<8.4;
+      var tags=[];if(t>=3)tags.push(inside?{p:"full",txt:"RESTRICTED ENTRY 0.93",bad:1}:{p:"full",txt:"PERSON · PPE OK 0.95",bad:0});
+      return{workers:[{x:x,walking:t<11.5,flip:t>=8,ppe:FULL,tags:tags}],alarm:inside?"restricted":null,status:inside?"ALERT · RESTRICTED ZONE":"SAFE",lvl:inside?"bad":"ok"};
+    }},
+  fire:{
+    title:"Fire emergency",icon:"🔥",sub:"Flames detected, red alert alarm",color:"#f59e0b",dur:13,
+    zones:[],fire:true,
+    events:[{t:2.3,lvl:"bad",txt:"CAM-01: FLAME detected (0.94)"},{t:3.2,lvl:"bad",txt:"FIRE EMERGENCY — red alert alarm started"},{t:5,lvl:"warn",txt:"Evacuation: workers leave the area"},{t:10.2,lvl:"ok",txt:"Fire cleared — alarm acknowledged"}],
+    real:["Red alert alarm (alternating 1800 / 2600 Hz) plays without a break","Fire outranks every other alarm","Highest-severity incident, with push alert if configured"],
+    state:function(t){
+      var inten=t<2?0:t<5?seg(t,2,5):t<10?1:1-seg(t,10,12);
+      var alarm=(t>=3.2&&t<10.2)?"fire":null;
+      var x=t<5?250:lerp(250,-80,seg(t,5,8.2));
+      var tags=[];
+      if(t>=2.3&&t<11)tags.push({p:"fire",txt:"FIRE 0.94",bad:1});
+      return{workers:t<8.3?[{x:x,walking:t>=5,run:t>=5,flip:t>=5,ppe:FULL,tags:[]}]:[],fire:inten,fireTags:tags,alarm:alarm,status:alarm?"ALERT · FIRE EMERGENCY":"SAFE",lvl:alarm?"bad":"ok"};
+    }},
+  fall:{
+    title:"Fall detection",icon:"🧍",sub:"Worker falls and stays down",color:"#38bdf8",dur:14,preview:true,
+    zones:[],
+    events:[{t:4.4,lvl:"bad",txt:"CAM-01: FALL detected (0.93)"},{t:4.8,lvl:"bad",txt:"Fall alert started · help needed"},{t:9.6,lvl:"ok",txt:"Worker back on their feet — alert cleared"}],
+    real:["Triple-beep fall alert repeats until the worker is up","Incident logged so a colleague can check on the worker","Preview: fall detection is shown here as a demo of the planned feature"],
+    state:function(t){
+      var x=lerp(-40,430,seg(t,0,4)),ang=0;
+      if(t>=4)ang=seg(t,4,4.7);if(t>=9.2)ang=1-seg(t,9.2,10.4);
+      var down=ang>.5;var walking=t<4||t>11;if(t>=11)x=lerp(430,900,seg(t,11,14));
+      var alarm=(t>=4.8&&t<9.6)?"fall":null;
+      var tags=[];if(t>=4.4&&t<9.6)tags.push({p:"full",txt:"FALL DETECTED 0.93",bad:1});else if(t>=2.5&&t<4.4)tags.push({p:"full",txt:"PERSON · PPE OK 0.96",bad:0});
+      return{workers:[{x:x,walking:walking,ppe:FULL,fall:ang,down:down,tags:tags}],alarm:alarm,status:alarm?"ALERT · WORKER DOWN":"SAFE",lvl:alarm?"bad":"ok"};
+    }}
+};
+var ORDER=["ppe","danger","restricted","fire","fall"];
+var ALARM_INFO={
+  ppe:{name:"No-PPE warning beep",ic:"🦺",c:"#ef4444",d:"Sharp, high-pitched beeps that repeat quickly until the worker is fully equipped."},
+  danger:{name:"Dangerous-zone buzzer",ic:"⚠️",c:"#f97316",d:"A heavy factory buzzer that sounds the whole time someone is inside a hazard area."},
+  restricted:{name:"Restricted-zone whoop",ic:"⛔",c:"#a855f7",d:"A rising evacuation whoop that cannot be mistaken for the other alarms."},
+  fire:{name:"Fire red alert",ic:"🔥",c:"#f59e0b",d:"A relentless two-tone red alert. Fire always takes priority over every other alarm."},
+  fall:{name:"Fall alert",ic:"🧍",c:"#38bdf8",d:"Rapid triple beeps repeating until a fallen worker is up. Preview feature."}
+};
+
+/* ---------- drawing ---------- */
+function Scene(canvas,opts){
+  this.c=canvas;this.W=960;this.H=540;canvas.width=this.W;canvas.height=this.H;
+  this.x=canvas.getContext("2d");this.opts=opts||{};
+  this.t=0;this.run=false;this.visible=false;this.last=0;this.parts=[];this.smoke=[];this.fired=0;this.sc=null;this.name=null;this.alarmNow=null;
+  var self=this;
+  this.loop=function(ts){
+    if(!self.run)return;
+    var dt=Math.min(.05,(ts-self.last)/1000||0);self.last=ts;
+    self.step(dt);self.draw();
+    requestAnimationFrame(self.loop);
+  };
+}
+Scene.prototype.set=function(name){
+  this.name=name;this.sc=SCEN[name];this.t=0;this.fired=0;this.parts=[];this.smoke=[];
+  if(this.opts.onReset)this.opts.onReset(this.sc);
+  this.alarmNow=null;this.draw();
+};
+Scene.prototype.play=function(){
+  if(this.run||!this.visible||document.hidden)return;
+  this.run=true;this.last=performance.now();requestAnimationFrame(this.loop);
+};
+Scene.prototype.pause=function(){this.run=false};
+Scene.prototype.step=function(dt){
+  this.t+=dt;var sc=this.sc;
+  if(this.t>=sc.dur){this.t=0;this.fired=0;this.parts=[];this.smoke=[];if(this.opts.onReset)this.opts.onReset(sc)}
+  while(this.fired<sc.events.length&&this.t>=sc.events[this.fired].t){if(this.opts.onEvent)this.opts.onEvent(sc.events[this.fired]);this.fired++}
+  var st=sc.state(this.t);
+  if(this.opts.onAlarm&&st.alarm!==this.alarmNow){this.alarmNow=st.alarm;this.opts.onAlarm(st.alarm)}
+  if(st.fire>0){
+    var n=Math.floor(st.fire*14*dt*60/6)+(Math.random()<st.fire?1:0);
+    for(var i=0;i<n;i++)this.parts.push({x:770+(Math.random()-.5)*110*st.fire,y:GY-6,vx:(Math.random()-.5)*40,vy:-(60+Math.random()*130)*(.6+st.fire*.7),l:0,m:.7+Math.random()*.7,r:14+Math.random()*26*st.fire});
+    if(Math.random()<st.fire*.6)this.smoke.push({x:770+(Math.random()-.5)*90,y:GY-120,vx:(Math.random()-.3)*20,vy:-(30+Math.random()*30),l:0,m:2+Math.random(),r:26+Math.random()*30});
+  }
+  var P=this.parts;for(var j=P.length-1;j>=0;j--){var p=P[j];p.l+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.l>p.m)P.splice(j,1)}
+  var S=this.smoke;for(var k=S.length-1;k>=0;k--){var s=S[k];s.l+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.l>s.m)S.splice(k,1)}
+};
+Scene.prototype.draw=function(){
+  var g=this.x,W=this.W,H=this.H,sc=this.sc;if(!sc)return;
+  var st=sc.state(this.t),T=this.t;
+  var bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#1b2430");bg.addColorStop(.62,"#10161d");bg.addColorStop(.62,"#2a2118");bg.addColorStop(1,"#17110b");
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.strokeStyle="rgba(255,255,255,.05)";g.lineWidth=1;
+  for(var i=0;i<W;i+=48){g.beginPath();g.moveTo(i,0);g.lineTo(i,330);g.stroke()}
+  g.fillStyle="#26323f";g.fillRect(0,92,W,16);g.fillRect(0,134,W,10);
+  g.fillStyle="rgba(255,255,255,.05)";g.fillRect(0,92,W,4);
+  [[110,150,88,190],[238,170,70,170],[705,120,92,220],[820,150,76,190]].forEach(function(r){
+    var gr=g.createLinearGradient(r[0],0,r[0]+r[2],0);gr.addColorStop(0,"#2c3a4a");gr.addColorStop(.5,"#43566b");gr.addColorStop(1,"#243140");
+    g.fillStyle=gr;g.beginPath();g.moveTo(r[0],r[1]+r[3]);g.lineTo(r[0],r[1]+14);g.quadraticCurveTo(r[0]+r[2]/2,r[1]-14,r[0]+r[2],r[1]+14);g.lineTo(r[0]+r[2],r[1]+r[3]);g.closePath();g.fill();
+    g.fillStyle="rgba(0,0,0,.28)";g.fillRect(r[0],r[1]+r[3]-6,r[2],6);
+  });
+  g.strokeStyle="#33475c";g.lineWidth=10;g.beginPath();g.moveTo(198,108);g.lineTo(198,240);g.moveTo(308,134);g.lineTo(308,200);g.stroke();
+  g.fillStyle="#f59e0b";for(var h=0;h<W;h+=96){g.fillRect(h,330,48,6)}g.fillStyle="#111";for(var h2=48;h2<W;h2+=96){g.fillRect(h2,330,48,6)}
+  for(var z=0;z<sc.zones.length;z++)this.zone(sc.zones[z],st);
+  if(sc.fire)this.fire(st);
+  var ws=st.workers||[];
+  for(var w=0;w<ws.length;w++)this.worker(ws[w],T);
+  for(var w2=0;w2<ws.length;w2++)this.tags(ws[w2]);
+  if(sc.fire&&st.fireTags)this.fireTags(st);
+  if(st.alarm){
+    var col={ppe:"239,68,68",danger:"249,115,22",restricted:"168,85,247",fire:"245,158,11",fall:"56,189,248"}[st.alarm];
+    var a=.07+.07*Math.sin(T*9);g.fillStyle="rgba("+col+","+a+")";g.fillRect(0,0,W,H);
+    g.strokeStyle="rgba("+col+","+(.55+.35*Math.sin(T*9))+")";g.lineWidth=8;g.strokeRect(4,4,W-8,H-8);
+  }
+  this.hud(st,T);
+};
+Scene.prototype.zone=function(z,st){
+  var g=this.x,y1=392,y2=GY+22,w=z.x2-z.x1;
+  var c={danger:["239,68,68","#ef4444"],restricted:["168,85,247","#a855f7"],safe:["34,197,94","#22c55e"]}[z.kind];
+  g.save();
+  g.fillStyle="rgba("+c[0]+","+(z.kind==="safe"?.06:.17)+")";g.fillRect(z.x1,y1,w,y2-y1);
+  g.beginPath();g.rect(z.x1,y1,w,y2-y1);g.clip();
+  g.strokeStyle="rgba("+c[0]+",.28)";g.lineWidth=3;
+  if(z.kind!=="safe")for(var i=-120;i<w+120;i+=26){g.beginPath();g.moveTo(z.x1+i,y2);g.lineTo(z.x1+i+90,y1);g.stroke()}
+  g.restore();
+  g.setLineDash([12,8]);g.strokeStyle=c[1];g.lineWidth=3;g.strokeRect(z.x1,y1,w,y2-y1);g.setLineDash([]);
+  g.font="700 13px Segoe UI,Arial";var tw=g.measureText(z.label).width+22;
+  g.fillStyle=c[1];this.rr(z.x1,y1-26,tw,24,6);g.fill();g.fillStyle="#fff";g.fillText(z.label,z.x1+11,y1-9);
+};
+Scene.prototype.rr=function(x,y,w,h,r){var g=this.x;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+Scene.prototype.worker=function(w,T){
+  var g=this.x,s=SCALE,x=w.x,dir=w.flip?-1:1,fall=w.fall||0;
+  var ph=w.walking?x*(w.run?.085:.055):0,sw=w.walking?Math.sin(ph):0,amp=w.run?.9:.6;
+  g.fillStyle="rgba(0,0,0,.35)";g.beginPath();g.ellipse(x+(fall>0?fall*55*s*dir:0),GY+3,26*s*(1+fall*1.4),6*s,0,0,6.3);g.fill();
+  g.save();g.translate(x,GY);g.scale(dir*s,s);
+  if(fall>0){g.rotate(fall*Math.PI/2);g.translate(0,-fall*9)}
+  var line=function(x1,y1,x2,y2,wd,col){g.strokeStyle=col;g.lineWidth=wd;g.lineCap="round";g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
+  var legL=w.walking?sw*amp:.05,legR=w.walking?-sw*amp:-.05,armL=w.walking?-sw*amp:.15,armR=w.walking?sw*amp:-.15;
+  if(fall>.2){legL=.2;legR=-.15;armL=.9;armR=-.4}
+  var hipY=-44,shY=-86,L=44,A=36;
+  line(0,hipY,Math.sin(legR)*L,hipY+Math.cos(legR)*L,9,"#2b3a52");
+  line(0,shY,Math.sin(armR)*A,shY+Math.cos(armR)*A,7,"#3b4f6e");
+  if(w.ppe.gloves){g.fillStyle="#38bdf8";g.beginPath();g.arc(Math.sin(armR)*A,shY+Math.cos(armR)*A,5.2,0,6.3);g.fill()}
+  g.fillStyle="#3b5a86";this.rr(-12,shY-3,24,45,7);g.fill();
+  if(w.ppe.vest){g.fillStyle="#f97316";this.rr(-13,shY-2,26,41,6);g.fill();g.fillStyle="#fde68a";g.fillRect(-13,shY+10,26,4);g.fillRect(-13,shY+24,26,4);g.fillStyle="rgba(0,0,0,.18)";g.fillRect(-1.5,shY-2,3,41)}
+  line(0,hipY,Math.sin(legL)*L,hipY+Math.cos(legL)*L,9,"#33486b");
+  g.fillStyle="#111";g.beginPath();g.ellipse(Math.sin(legL)*L+4,hipY+Math.cos(legL)*L+2,9,4.5,0,0,6.3);g.fill();
+  g.fillStyle="#111";g.beginPath();g.ellipse(Math.sin(legR)*L+4,hipY+Math.cos(legR)*L+2,9,4.5,0,0,6.3);g.fill();
+  line(0,shY,Math.sin(armL)*A,shY+Math.cos(armL)*A,7,"#4a6590");
+  if(w.ppe.gloves){g.fillStyle="#38bdf8";g.beginPath();g.arc(Math.sin(armL)*A,shY+Math.cos(armL)*A,5.2,0,6.3);g.fill()}
+  g.fillStyle="#e0ac82";g.beginPath();g.arc(3,-102,11,0,6.3);g.fill();
+  g.fillStyle="#222";g.beginPath();g.arc(7,-104,1.6,0,6.3);g.fill();
+  if(w.ppe.mask){g.fillStyle="#cbd5e1";this.rr(2,-103,14,9,3);g.fill()}
+  if(w.ppe.helmet){g.fillStyle="#fbbf24";g.beginPath();g.arc(3,-104,13,Math.PI,0);g.fill();g.fillRect(-11,-105,28,4);g.fillStyle="rgba(255,255,255,.35)";g.fillRect(-4,-115,5,7)}
+  else{g.fillStyle="#3a2a1d";g.beginPath();g.arc(3,-105,11,Math.PI*1.05,Math.PI*1.95);g.fill()}
+  g.restore();
+};
+Scene.prototype.box=function(x,y,w,h,txt,bad){
+  var g=this.x,c=bad?"#ef4444":"#22c55e";
+  g.strokeStyle=c;g.lineWidth=2.5;g.strokeRect(x,y,w,h);
+  g.fillStyle=c;var L=14;g.fillRect(x-1,y-1,L,3);g.fillRect(x-1,y-1,3,L);g.fillRect(x+w-L+1,y+h-2,L,3);g.fillRect(x+w-2,y+h-L+1,3,L);
+  g.font="700 12px Segoe UI,Arial";var tw=g.measureText(txt).width+14;
+  var ly=y-22<2?y+h+2:y-22;g.fillStyle=c;this.rr(x,ly,tw,20,5);g.fill();g.fillStyle="#fff";g.fillText(txt,x+7,ly+14);
+};
+Scene.prototype.tags=function(w){
+  var s=SCALE,x=w.x,fall=w.fall||0;
+  for(var i=0;i<w.tags.length;i++){
+    var t=w.tags[i];
+    if(fall>.5&&t.p==="full"){this.box(x-16*s,GY-30*s,126*s,34*s,t.txt,t.bad);continue}
+    if(t.p==="head")this.box(x-18*s*1,GY-122*s,38*s,34*s,t.txt,t.bad);
+    else if(t.p==="body")this.box(x-20*s,GY-92*s,40*s,52*s,t.txt,t.bad);
+    else this.box(x-26*s,GY-124*s,56*s,128*s,t.txt,t.bad);
+  }
+};
+Scene.prototype.fire=function(st){
+  var g=this.x,i;
+  g.save();
+  for(i=0;i<this.smoke.length;i++){var s=this.smoke[i],k=s.l/s.m;g.fillStyle="rgba(150,150,150,"+(.22*(1-k))+")";g.beginPath();g.arc(s.x,s.y,s.r*(.6+k),0,6.3);g.fill()}
+  g.globalCompositeOperation="lighter";
+  if(st.fire>0){var gl=g.createRadialGradient(770,GY-40,10,770,GY-40,260);gl.addColorStop(0,"rgba(255,120,20,"+(.35*st.fire)+")");gl.addColorStop(1,"rgba(255,80,0,0)");g.fillStyle=gl;g.fillRect(480,150,480,390)}
+  for(i=0;i<this.parts.length;i++){
+    var p=this.parts[i],k2=p.l/p.m,r=p.r*(1-k2*.7);
+    var gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+    gr.addColorStop(0,"rgba(255,235,150,"+(.9*(1-k2))+")");gr.addColorStop(.45,"rgba(255,120,20,"+(.6*(1-k2))+")");gr.addColorStop(1,"rgba(200,30,0,0)");
+    g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,r,0,6.3);g.fill();
+  }
+  g.restore();
+};
+Scene.prototype.fireTags=function(st){
+  for(var i=0;i<st.fireTags.length;i++){var f=st.fire||0;this.box(700,GY-60-f*120,140,60+f*120,st.fireTags[i].txt,1)}
+};
+Scene.prototype.hud=function(st,T){
+  var g=this.x,W=this.W,H=this.H,nm=this.opts.cam||"CAM-01 · REACTOR BAY";
+  g.font="700 13px Consolas,monospace";g.fillStyle="rgba(10,6,3,.62)";this.rr(14,14,262,28,8);g.fill();
+  g.fillStyle=(Math.floor(T*1.6)%2)?"#ef4444":"#7f1d1d";g.beginPath();g.arc(30,28,5,0,6.3);g.fill();
+  g.fillStyle="#f8f1ea";g.fillText(nm,44,33);
+  var d=new Date(),ts=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2);
+  g.fillStyle="rgba(10,6,3,.62)";this.rr(W-118,14,104,28,8);g.fill();g.fillStyle="#f8f1ea";g.fillText(ts,W-103,33);
+  var txt=st.status,bad=st.lvl!=="ok";g.font="800 14px Segoe UI,Arial";
+  var tw=g.measureText(txt).width+38;
+  g.fillStyle=bad?"rgba(239,68,68,.95)":"rgba(21,128,61,.92)";this.rr(14,H-46,tw,32,10);g.fill();
+  g.fillStyle="#fff";g.beginPath();g.arc(32,H-30,5,0,6.3);g.fill();g.fillText(txt,44,H-25);
+  if(this.sc.preview){g.font="800 12px Segoe UI,Arial";g.fillStyle="rgba(245,158,11,.95)";this.rr(W-112,H-44,98,28,8);g.fill();g.fillStyle="#1b0b02";g.fillText("PREVIEW",W-92,H-25)}
+};
+
+/* ---------- hero feed ---------- */
+var hero=new Scene($("heroCanvas"),{cam:"CAM-01 · REACTOR BAY"});
+hero.set("ppe");
+
+/* ---------- demo wiring ---------- */
+var tabsEl=$("tabs"),feed=$("feed"),real=$("real"),current="ppe";
+ORDER.forEach(function(k){
+  var s=SCEN[k],b=document.createElement("button");b.className="tab";b.type="button";b.dataset.k=k;
+  b.innerHTML='<span class="ic">'+s.icon+'</span><span><b></b><small></small></span>';
+  b.querySelector("b").textContent=s.title;
+  if(s.preview){var tg=document.createElement("span");tg.className="tag";tg.textContent="Preview";b.querySelector("b").appendChild(tg)}
+  b.querySelector("small").textContent=s.sub;
+  b.addEventListener("click",function(){pick(k)});tabsEl.appendChild(b);
+});
+function clock(){var d=new Date();return("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)}
+var COL={bad:"#ef4444",warn:"#f59e0b",ok:"#22c55e"};
+var demo=new Scene($("demoCanvas"),{
+  cam:"CAM-01 · REACTOR BAY",
+  onReset:function(sc){
+    feed.innerHTML="";
+    var li=document.createElement("li");li.innerHTML='<time></time><i style="background:#22c55e"></i><span>Monitoring started: all clear</span>';
+    li.querySelector("time").textContent=clock();feed.appendChild(li);
+    real.innerHTML="";sc.real.forEach(function(r){var l=document.createElement("li");l.textContent=r;real.appendChild(l)});
+  },
+  onEvent:function(ev){
+    var li=document.createElement("li");li.innerHTML='<time></time><i></i><span></span>';
+    li.querySelector("time").textContent=clock();li.querySelector("i").style.background=COL[ev.lvl]||"#999";
+    li.querySelector("span").textContent=ev.txt;feed.insertBefore(li,feed.firstChild);
+    while(feed.children.length>5)feed.removeChild(feed.lastChild);
+  },
+  onAlarm:function(kind){if(kind)startAlarm(kind);else stopAlarm()}
+});
+function pick(k){
+  current=k;stopAlarm();
+  tabsEl.querySelectorAll(".tab").forEach(function(t){t.classList.toggle("on",t.dataset.k===k)});
+  demo.set(k);demo.play();
+}
+$("replay").addEventListener("click",function(){stopAlarm();demo.set(current);demo.play()});
+function renderSound(){var b=$("soundBtn");b.classList.toggle("on",soundOn);b.textContent=soundOn?"🔊 Sound on":"🔇 Sound off — tap to hear alarms"}
+$("soundBtn").addEventListener("click",function(){
+  if(!soundOn){if(!ensureAudio())return;soundOn=true;
+    if(demo.alarmNow)startAlarm(demo.alarmNow);
+  }else{soundOn=false;stopAlarm()}
+  renderSound();
+});
+$("vol").addEventListener("input",function(){setVol(this.value/100)});
+
+function watch(scene){
+  new IntersectionObserver(function(es){es.forEach(function(e){scene.visible=e.isIntersecting;if(e.isIntersecting)scene.play();else{scene.pause();if(scene===demo)stopAlarm()}})},{threshold:.15}).observe(scene.c);
+}
+watch(hero);watch(demo);
+document.addEventListener("visibilitychange",function(){if(document.hidden){hero.pause();demo.pause();stopAlarm()}else{hero.play();demo.play()}});
+pick("ppe");
+
+/* ---------- alarm sample cards ---------- */
+var cards=$("alarmCards"),sampleTimer=null,sampleBtn=null;
+ORDER.forEach(function(k){
+  var a=ALARM_INFO[k],d=document.createElement("div");d.className="alarm reveal";
+  d.innerHTML='<div class="sw"></div><h3></h3><p></p><button type="button">▶ Play 3 seconds</button>';
+  d.querySelector(".sw").textContent=a.ic;d.querySelector(".sw").style.background=a.c+"29";
+  d.querySelector("h3").textContent=a.name;d.querySelector("p").textContent=a.d;
+  var btn=d.querySelector("button");
+  btn.addEventListener("click",function(){
+    if(sampleBtn===btn){endSample();return}
+    endSample();
+    if(!ensureAudio())return;
+    soundOn=true;renderSound();stopAlarm();
+    alarmKind=null;startAlarm(k);sampleBtn=btn;btn.classList.add("playing");btn.textContent="■ Stop";
+    sampleTimer=setTimeout(endSample,3000);
+  });
+  cards.appendChild(d);io.observe(d);
+});
+function endSample(){
+  clearTimeout(sampleTimer);stopAlarm();
+  if(sampleBtn){sampleBtn.classList.remove("playing");sampleBtn.textContent="▶ Play 3 seconds";sampleBtn=null}
+  if(soundOn&&demo.alarmNow)startAlarm(demo.alarmNow);
+}
+})();
+</script>
+</body>
+</html>

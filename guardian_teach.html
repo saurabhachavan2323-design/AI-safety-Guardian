@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach Guardian — AI Safety Guardian</title>
+<style>
+:root{--bg:#f4f2ec;--surface:#fff;--soft:#faf8f4;--line:#e3ddd2;--ink:#1f1916;--ink2:#575049;--ink3:#7a7168;--navy:#271710;--accent:#ea580c;--accent-d:#c2410c;--accent-soft:#fff7ed;--accent-line:#fed7aa;--ok:#15803d;--bad:#dc2626;--warn:#d97706}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:16px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:19px}
+header small{color:#c4ae9c;display:block;font-size:12px}
+header a{margin-left:auto;color:#fed7aa;text-decoration:none;border:1px solid #4b3023;padding:6px 12px;border-radius:8px;font-size:13px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--ink2);padding:8px 14px;border-radius:999px;font-weight:600;font-size:13px;cursor:pointer}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab .n{background:#7f1d1d;color:#fff;border-radius:999px;padding:0 7px;margin-left:6px;font-size:11px}
+.tab .n:empty{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.note{background:var(--accent-soft);border:1px solid var(--accent-line);color:#7c2d12;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:13px}
+.empty{text-align:center;color:var(--ink2);padding:30px 10px}
+label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:10px 0 3px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 15px;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent-d)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-d);color:#fff}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#eae6de;color:#575049;margin-right:6px}
+.pill.bad{background:#fee2e2;color:#991b1b}.pill.warn{background:#fef3c7;color:#92400e}.pill.ok{background:#dcfce7;color:#166534}
+.q{font-weight:700;font-size:15px;margin-bottom:6px}
+.bot{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink2);font-size:13px;max-height:170px;overflow:auto}
+.meta{color:var(--ink3);font-size:12px;margin-bottom:8px}
+.ans{white-space:pre-wrap;color:var(--ink2);font-size:13px;margin-top:6px}
+#msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw}
+#msg.show{opacity:1}
+.bar{height:8px;background:#e8e3d9;border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Teach Guardian</h1><small id="org">Sign in on the main website first</small></div>
+  <a href="/">← Back to website</a>
+</header>
+<main>
+  <div class="note">Guardian answers from this knowledge base first. Add the exact answer your plant wants workers to hear — <b>your answers always win over the built-in ones</b>. Safety procedures should be written or checked by your Safety Officer.</div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</main>
+<div id="msg" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; };
+  const CATS = ["Website Assistant", "Industrial Safety", "Monitoring Assistant", "Worker Information", "Technical Support"];
+  const orgParam = new URLSearchParams(location.search).get("org_id");
+  let tab = "needs", reviewCount = 0;
+
+  function say(t) { const m = $("msg"); m.textContent = t; m.classList.add("show"); clearTimeout(say.h); say.h = setTimeout(() => m.classList.remove("show"), 3200); }
+  async function api(url, opts) {
+    if (orgParam) url += (url.includes("?") ? "&" : "?") + "org_id=" + encodeURIComponent(orgParam);
+    const r = await fetch(url, Object.assign({ credentials: "same-origin" }, opts || {}));
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) throw new Error("Please sign in on the main website first, then reload this page.");
+    if (r.status === 403) throw new Error("Only safety officers and admins can teach Guardian.");
+    if (!r.ok) throw new Error(d.error || "Error " + r.status);
+    return d;
+  }
+  const post = (url, body, method) => api(url, { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+
+  function catSelect(value) { const s = el("select"); CATS.forEach((c) => { const o = el("option", "", c); o.value = c; if (c === value) o.selected = true; s.appendChild(o); }); return s; }
+  function field(label, input) { const w = el("div"); w.append(el("label", "", label), input); return w; }
+
+  function drawTabs() {
+    const t = $("tabs"); t.textContent = "";
+    [["needs", "Needs answers"], ["mine", "My answers"], ["builtin", "Built-in answers"], ["test", "Test a question"]].forEach(([k, label]) => {
+      const b = el("button", "tab" + (tab === k ? " on" : ""), label); b.type = "button";
+      if (k === "needs") b.appendChild(el("span", "n", reviewCount ? String(reviewCount) : ""));
+      b.addEventListener("click", () => { tab = k; show(); });
+      t.appendChild(b);
+    });
+  }
+
+  async function show() {
+    drawTabs();
+    const v = $("view"); v.textContent = "";
+    try {
+      if (tab === "needs") await viewNeeds(v);
+      else if (tab === "mine") await viewMine(v);
+      else if (tab === "builtin") await viewBuiltin(v);
+      else viewTest(v);
+    } catch (e) { v.appendChild(el("div", "empty", e.message)); }
+  }
+
+  async function viewNeeds(v) {
+    const r = await api("/api/guardian/review");
+    reviewCount = r.items.length; drawTabs();
+    v.appendChild(el("div", "meta", "Questions Guardian could not back with an approved answer, or that someone marked with a thumbs-down. Type the right answer and press Teach."));
+    if (!r.items.length) { v.appendChild(el("div", "empty", "Nothing to review. Guardian has an approved answer for everything asked so far.")); return; }
+    r.items.forEach((it) => {
+      const c = el("div", "card");
+      const why = el("div");
+      if (it.feedback === -1) why.appendChild(el("span", "pill bad", "Thumbs down"));
+      if (it.source === "offline_generic") why.appendChild(el("span", "pill warn", "Could not answer"));
+      else if (it.source === "gemini") why.appendChild(el("span", "pill warn", "Not in knowledge base"));
+      why.appendChild(el("span", "pill", it.intent));
+      c.append(why, el("div", "q", it.user_message), el("div", "meta", "Asked " + (it.created_at || "")), el("label", "", "What Guardian replied"), el("div", "bot", it.bot_reply));
+      const ans = el("textarea"); ans.placeholder = "Write the correct answer here (short steps, **bold** and - bullets work)";
+      const q = el("input"); q.value = it.user_message; q.maxLength = 300;
+      const cat = catSelect(it.intent);
+      c.append(field("Correct answer", ans), el("div", "row"));
+      const row = c.lastChild; row.append(field("Question (edit to make it general)", q), field("Category", cat));
+      const act = el("div", "actions");
+      const useBtn = el("button", "btn", "Start from Guardian's reply"); useBtn.type = "button"; useBtn.addEventListener("click", () => { ans.value = it.bot_reply; ans.focus(); });
+      const teach = el("button", "btn primary", "Teach Guardian"); teach.type = "button";
+      teach.addEventListener("click", async () => {
+        if (ans.value.trim().length < 3) { say("Please type the answer first."); return; }
+        teach.disabled = true;
+        try { await post("/api/guardian/review/" + it.id + "/teach", { answer: ans.value, question: q.value, category: cat.value }); say("Taught. Guardian will use this answer now."); show(); }
+        catch (e) { teach.disabled = false; say(e.message); }
+      });
+      const skip = el("button", "btn", "Dismiss"); skip.type = "button";
+      skip.addEventListener("click", async () => { try { await post("/api/guardian/review/" + it.id + "/dismiss"); show(); } catch (e) { say(e.message); } });
+      act.append(teach, useBtn, skip); c.appendChild(act); v.appendChild(c);
+    });
+  }
+
+  function entryCard(e, editable, reload) {
+    const c = el("div", "card");
+    const head = el("div"); head.append(el("span", "pill", e.category), el("span", "pill " + (e.source === "seed" ? "" : "ok"), e.source === "seed" ? "Built-in" : "Taught"));
+    if (!e.active) head.appendChild(el("span", "pill warn", "Switched off"));
+    c.append(head, el("div", "q", e.question));
+    if (e.variants && e.variants.length) c.appendChild(el("div", "meta", "Also: " + e.variants.join(" · ")));
+    c.appendChild(el("div", "ans", e.answer));
+    if (editable) {
+      const act = el("div", "actions");
+      const edit = el("button", "btn", "Edit"); edit.type = "button";
+      const tog = el("button", "btn", e.active ? "Switch off" : "Switch on"); tog.type = "button";
+      const del = el("button", "btn danger", "Delete"); del.type = "button";
+      edit.addEventListener("click", () => editForm(c, e, reload));
+      tog.addEventListener("click", async () => { try { await post("/api/guardian/knowledge/" + e.id, { active: !e.active }, "PUT"); reload(); } catch (x) { say(x.message); } });
+      del.addEventListener("click", async () => {
+        if (!window.confirm("Delete this answer?\n\n" + e.question + "\n\nThis cannot be undone.")) return;
+        try { await post("/api/guardian/knowledge/" + e.id, {}, "DELETE"); say("Deleted."); reload(); } catch (x) { say(x.message); }
+      });
+      act.append(edit, tog, del); c.appendChild(act);
+    }
+    return c;
+  }
+
+  function editForm(card, e, reload) {
+    card.textContent = "";
+    const q = el("input"); q.value = e.question; q.maxLength = 300;
+    const more = el("textarea"); more.value = (e.variants || []).join("\n"); more.style.minHeight = "60px";
+    const kw = el("input"); kw.value = e.keywords || ""; kw.maxLength = 300;
+    const a = el("textarea"); a.value = e.answer; a.style.minHeight = "140px";
+    const cat = catSelect(e.category);
+    card.append(field("Question", q), field("Other ways to ask it (one per line)", more), field("Extra keywords", kw), field("Answer", a), field("Category", cat));
+    const act = el("div", "actions");
+    const save = el("button", "btn primary", "Save"); save.type = "button";
+    const cancel = el("button", "btn", "Cancel"); cancel.type = "button";
+    save.addEventListener("click", async () => {
+      try { await post("/api/guardian/knowledge/" + e.id, { question: q.value, answer: a.value, keywords: kw.value, category: cat.value, variants: more.value.split("\n").map((s) => s.trim()).filter(Boolean) }, "PUT"); say("Saved."); reload(); }
+      catch (x) { say(x.message); }
+    });
+    cancel.addEventListener("click", reload);
+    act.append(save, cancel); card.appendChild(act);
+  }
+
+  async function viewMine(v) {
+    const r = await api("/api/guardian/knowledge");
+    $("org").textContent = r.organization || "";
+    const form = el("div", "card");
+    form.appendChild(el("div", "q", "Add a question and answer"));
+    const q = el("input"); q.placeholder = "e.g. Where is the assembly point for Block B?"; q.maxLength = 300;
+    const more = el("textarea"); more.placeholder = "Other ways people might ask it (one per line, optional)"; more.style.minHeight = "56px";
+    const a = el("textarea"); a.placeholder = "The answer Guardian should give"; a.style.minHeight = "120px";
+    const kw = el("input"); kw.placeholder = "Extra keywords (optional)"; kw.maxLength = 300;
+    const cat = catSelect("Industrial Safety");
+    const row = el("div", "row"); row.append(field("Extra keywords", kw), field("Category", cat));
+    form.append(field("Question", q), field("Other ways to ask it", more), field("Answer", a), row);
+    const act = el("div", "actions"); const add = el("button", "btn primary", "Add to knowledge base"); add.type = "button";
+    add.addEventListener("click", async () => {
+      try { await post("/api/guardian/knowledge", { question: q.value, answer: a.value, keywords: kw.value, category: cat.value, variants: more.value.split("\n").map((s) => s.trim()).filter(Boolean) }); say("Added."); show(); }
+      catch (e) { say(e.message); }
+    });
+    act.appendChild(add); form.appendChild(act); v.appendChild(form);
+    v.appendChild(el("div", "meta", r.entries.length + " answer(s) taught by your company"));
+    if (!r.entries.length) v.appendChild(el("div", "empty", "Nothing added yet."));
+    r.entries.forEach((e) => v.appendChild(entryCard(e, true, show)));
+  }
+
+  async function viewBuiltin(v) {
+    const r = await api("/api/guardian/knowledge?scope=builtin");
+    const s = el("input"); s.placeholder = "Search built-in answers…"; v.appendChild(s);
+    v.appendChild(el("div", "meta", r.entries.length + " built-in answers. They cannot be edited; if one is wrong for your plant, add your own version under My answers and it will win."));
+    const list = el("div"); v.appendChild(list);
+    const draw = () => { list.textContent = ""; const f = s.value.toLowerCase(); r.entries.filter((e) => !f || (e.question + " " + e.answer + " " + e.category).toLowerCase().includes(f)).forEach((e) => list.appendChild(entryCard(e, false))); };
+    s.addEventListener("input", draw); draw();
+  }
+
+  function viewTest(v) {
+    const c = el("div", "card"); c.appendChild(el("div", "q", "Test a question"));
+    const q = el("input"); q.placeholder = "Type a question the way a worker would ask it"; q.maxLength = 300;
+    const out = el("div");
+    const go = el("button", "btn primary", "Check"); go.type = "button";
+    const run = async () => {
+      out.textContent = "";
+      try {
+        const r = await post("/api/guardian/knowledge/test", { question: q.value });
+        if (!r.matches.length) { out.appendChild(el("div", "empty", "No match. Guardian would ask Gemini, or flag it as needing an answer.")); return; }
+        r.matches.forEach((m) => {
+          const k = el("div", "card"); const pct = Math.round(m.score * 100);
+          k.append(el("span", "pill " + (m.score >= r.strong ? "ok" : m.score >= r.usable ? "warn" : ""), m.verdict), el("span", "pill", m.source === "seed" ? "Built-in" : "Taught"), el("span", "pill", pct + "% match"));
+          const bar = el("div", "bar"); const i = el("i"); i.style.width = pct + "%"; bar.appendChild(i);
+          k.append(bar, el("div", "q", m.question), el("div", "ans", m.answer)); out.appendChild(k);
+        });
+      } catch (e) { say(e.message); }
+    };
+    go.addEventListener("click", run); q.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+    c.append(q, el("div", "actions")); c.lastChild.appendChild(go); v.append(c, out);
+  }
+
+  show();
+  api("/api/guardian/knowledge").then((r) => { $("org").textContent = r.organization || ""; }).catch(() => {});
+  api("/api/guardian/review").then((r) => { reviewCount = r.items.length; drawTabs(); }).catch(() => {});
+})();
+</script>
+</body>
+</html>

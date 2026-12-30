@@ -1,0 +1,23 @@
+#Requires -RunAsAdministrator
+# One-time setup: start AI Safety Guardian automatically at every Windows boot (no login needed)
+# and stop the PC from sleeping while plugged in.
+$dir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$name = "AI Safety Guardian 24x7"
+
+$action = New-ScheduledTaskAction -Execute "powershell.exe" `
+    -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$dir\run_24x7_service.ps1`"" `
+    -WorkingDirectory $dir
+$trigger = New-ScheduledTaskTrigger -AtStartup
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -StartWhenAvailable -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
+    -ExecutionTimeLimit ([TimeSpan]::Zero)
+
+Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings `
+    -User "SYSTEM" -RunLevel Highest -Force | Out-Null
+
+powercfg /change standby-timeout-ac 0
+powercfg /change hibernate-timeout-ac 0
+
+Start-ScheduledTask -TaskName $name
+Write-Host "Installed and started '$name'. Logs: $dir\logs" -ForegroundColor Green
+Write-Host "To remove later: Unregister-ScheduledTask -TaskName '$name' -Confirm:`$false"
