@@ -1096,12 +1096,30 @@
       <div class="field"><label for="chemNewHazards">Hazards (comma-separated)</label><input type="text" id="chemNewHazards" value="Corrosive, Oxidiser"></div>
       <div class="field"><label for="chemNewClass">Compatibility group</label>
         <select id="chemNewClass">
-          <option value="acid">Acid</option><option value="base">Strong base / Alkali</option>
-          <option value="solvent">Flammable solvent</option><option value="oxidiser">Oxidiser</option><option value="other">Other</option>
+          <option value="acid">Acid</option>
+          <option value="base">Strong base / Alkali</option>
+          <option value="solvent">Flammable solvent</option>
+          <option value="oxidiser">Oxidiser</option>
+          <option value="toxic_gas">Toxic / Compressed gas</option>
+          <option value="reactive">Reactive / Water-sensitive</option>
+          <option value="other">Other</option>
+          <option value="__custom__">Other (Type custom...)</option>
         </select>
+        <input type="text" id="chemNewClassCustom" placeholder="Type custom compatibility group..." hidden style="margin-top:6px">
       </div>
       <div class="field"><label for="chemNewBay">Storage bay</label>
-        <select id="chemNewBay"><option>Bay A</option><option>Bay B</option><option>Bay C</option><option>Solvent Store</option><option>Chlorine Bay</option></select>
+        <select id="chemNewBay">
+          <option value="Bay A — Acid Containment">Bay A — Acid Containment</option>
+          <option value="Bay B — Alkali &amp; Base Storage">Bay B — Alkali &amp; Base Storage</option>
+          <option value="Bay C — General Chemical Bay">Bay C — General Chemical Bay</option>
+          <option value="Solvent &amp; Flammable Store">Solvent &amp; Flammable Store</option>
+          <option value="Chlorine &amp; Toxic Gas Bay">Chlorine &amp; Toxic Gas Bay</option>
+          <option value="Oxidiser Storage Bay">Oxidiser Storage Bay</option>
+          <option value="Drum &amp; Cylinder Yard">Drum &amp; Cylinder Yard</option>
+          <option value="Cold Chemical Storage">Cold Chemical Storage</option>
+          <option value="__custom__">Other (Type custom...)</option>
+        </select>
+        <input type="text" id="chemNewBayCustom" placeholder="Type custom storage bay / location..." hidden style="margin-top:6px">
       </div>
       <div class="field"><label for="chemNewQty">Quantity</label><input type="text" id="chemNewQty" value="500 L" required></div>
       <div class="field full"><label for="chemNewSds4">SDS Section 4 (First Aid)</label><textarea id="chemNewSds4" rows="2">Remove contaminated clothing, rinse with plenty of water for 15 minutes, call medical team.</textarea></div>
@@ -1155,7 +1173,7 @@
   <span>Ask GUARDIAN</span>
 </button>
 
-<script src="/static/app.js?v=58"></script>
+<script src="/static/app.js?v=59"></script>
 <script src="/static/mobile-fit.js?v=1" defer></script>
 </body>
 </html>

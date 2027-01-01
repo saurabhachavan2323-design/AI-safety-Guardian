@@ -4949,11 +4949,43 @@
   }
 
   if ($("sdsModClose")) $("sdsModClose").addEventListener("click", () => { if ($("sdsModal")) $("sdsModal").hidden = true; });
-  if ($("btnAddChem")) $("btnAddChem").addEventListener("click", () => { if ($("chemModal")) $("chemModal").hidden = false; });
+  if ($("btnAddChem")) $("btnAddChem").addEventListener("click", () => {
+    if ($("chemModal")) $("chemModal").hidden = false;
+    if ($("chemNewClass") && $("chemNewClassCustom")) {
+      const isC = $("chemNewClass").value === "__custom__";
+      $("chemNewClassCustom").hidden = !isC;
+      $("chemNewClassCustom").required = isC;
+    }
+    if ($("chemNewBay") && $("chemNewBayCustom")) {
+      const isB = $("chemNewBay").value === "__custom__";
+      $("chemNewBayCustom").hidden = !isB;
+      $("chemNewBayCustom").required = isB;
+    }
+  });
   if ($("chemModClose")) $("chemModClose").addEventListener("click", () => { if ($("chemModal")) $("chemModal").hidden = true; });
+  if ($("chemNewClass")) $("chemNewClass").addEventListener("change", () => {
+    const c = $("chemNewClassCustom");
+    if (!c) return;
+    const isCustom = $("chemNewClass").value === "__custom__";
+    c.hidden = !isCustom;
+    c.required = isCustom;
+    if (isCustom) c.focus();
+  });
+  if ($("chemNewBay")) $("chemNewBay").addEventListener("change", () => {
+    const b = $("chemNewBayCustom");
+    if (!b) return;
+    const isCustom = $("chemNewBay").value === "__custom__";
+    b.hidden = !isCustom;
+    b.required = isCustom;
+    if (isCustom) b.focus();
+  });
   if ($("chemCreateForm")) {
     $("chemCreateForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const rawClass = $("chemNewClass").value;
+      const compatClass = rawClass === "__custom__" ? ($("chemNewClassCustom")?.value.trim() || "other") : rawClass;
+      const rawBay = $("chemNewBay").value;
+      const storageBay = rawBay === "__custom__" ? ($("chemNewBayCustom")?.value.trim() || "Bay A") : rawBay;
       try {
         await j("/api/chemicals", {
           method: "POST",
@@ -4962,13 +4994,15 @@
             name: $("chemNewName").value,
             formula: $("chemNewFormula").value,
             hazards: $("chemNewHazards").value,
-            compat_class: $("chemNewClass").value,
-            bay: $("chemNewBay").value,
+            compat_class: compatClass,
+            bay: storageBay,
             quantity: $("chemNewQty").value,
             sds_section4: $("chemNewSds4").value,
           }),
         });
         $("chemModal").hidden = true;
+        if ($("chemNewClassCustom")) { $("chemNewClassCustom").value = ""; $("chemNewClassCustom").hidden = true; $("chemNewClassCustom").required = false; }
+        if ($("chemNewBayCustom")) { $("chemNewBayCustom").value = ""; $("chemNewBayCustom").hidden = true; $("chemNewBayCustom").required = false; }
         toast("Chemical added");
         loadChemicals();
       } catch (err) {
