@@ -618,9 +618,11 @@
     document.querySelectorAll("aside nav button[data-view]").forEach((btn) => {
       const v = btn.getAttribute("data-view");
       const navKey = btn.getAttribute("data-nav");
-      const label = (navKey === "inc-alerts" && TEXT_I18N["Emergency Alerts"][l])
-        || (navKey === "inc-daily" && TEXT_I18N["Daily Updates"][l])
-        || dict[v];
+      const label = navKey === "inc-alerts"
+        ? (TEXT_I18N["Emergency Alerts"][l] || "Emergency Alerts")
+        : navKey === "inc-daily"
+        ? (TEXT_I18N["Daily Updates"][l] || "Daily Updates")
+        : dict[v];
       if (!label) return;
       const ic = btn.querySelector(".ic");
       const pills = Array.from(btn.querySelectorAll(".pill-live, .pill-count"));
@@ -4849,6 +4851,9 @@
   function openPermitModal(defaultType, defaultZone) {
     if ($("ptwNewType") && defaultType) $("ptwNewType").value = defaultType;
     if ($("ptwNewZone") && defaultZone) $("ptwNewZone").value = defaultZone;
+    if ($("ptwNewValid") && !$("ptwNewValid").value) {
+      $("ptwNewValid").value = new Date().toISOString().slice(0, 10);
+    }
     if ($("permitModal")) $("permitModal").hidden = false;
   }
   if ($("btnNewPermit")) $("btnNewPermit").addEventListener("click", () => openPermitModal("Hot work", "Solvent Store"));

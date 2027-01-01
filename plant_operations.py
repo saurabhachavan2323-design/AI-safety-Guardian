@@ -501,12 +501,20 @@ def register_plant_operations_routes(app, require_auth, officer_roles, admin_rol
             elif action == "close":
                 new_status = "Closed"
             elif action == "extend":
-                try:
-                    hh, mm = [int(x) for x in row["valid_until"].split(":")[:2]]
-                    hh = (hh + 2) % 24
-                    new_valid = f"{hh:02d}:{mm:02d}"
-                except Exception:
-                    new_valid = "18:30"
+                val = (row["valid_until"] or "").strip()
+                if len(val) == 10 and val[4] == "-" and val[7] == "-":
+                    try:
+                        dt = datetime.strptime(val, "%Y-%m-%d") + timedelta(days=1)
+                        new_valid = dt.strftime("%Y-%m-%d")
+                    except Exception:
+                        new_valid = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+                else:
+                    try:
+                        hh, mm = [int(x) for x in val.split(":")[:2]]
+                        hh = (hh + 2) % 24
+                        new_valid = f"{hh:02d}:{mm:02d}"
+                    except Exception:
+                        new_valid = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
                 if new_status == "Expired":
                     new_status = "Active"
             else:
