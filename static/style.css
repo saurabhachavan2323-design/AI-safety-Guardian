@@ -682,3 +682,4 @@ nav .ic svg{width:17px;height:17px;display:block;stroke:currentColor;flex:none}
 .grid2.zone-grid-expanded #zoneOverlayCard .zone-preview-wrap{max-width:1100px;margin:0 auto 14px}
 .zone-preview-wrap:fullscreen{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;background:#120d0a;padding:16px}
 .zone-preview-wrap:fullscreen #zoneCanvas{width:auto;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.portal-ic svg{width:22px;height:22px;display:block;stroke:currentColor}

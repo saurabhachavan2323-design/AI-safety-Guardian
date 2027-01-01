@@ -260,9 +260,9 @@
   /* ---------------- Sign in ---------------- */
   let selectedPortal = "";
   const PORTAL_NAMES = {
-    admin: "ADMIN — Platform & Site Administration",
-    apex: "APEX POLYMERS — Apex Polymer & Solvents Inc.",
-    chemcore: "CHEMCORE INDUSTRIES — ChemCore Petrochemicals Ltd.",
+    admin: "Admin Portal — Platform & Site Administration",
+    apex: "Apex Polymers — Apex Polymer & Solvents Inc.",
+    chemcore: "ChemCore Industries — ChemCore Petrochemicals Ltd.",
   };
 
   function showPortalChoices() {
