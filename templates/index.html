@@ -9,7 +9,7 @@
 <link rel="manifest" href="/static/manifest.json">
 <link rel="apple-touch-icon" href="/static/logo.png">
 <title>AI Safety Guardian — Chemical &amp; Industrial Safety Platform</title>
-<link rel="stylesheet" href="/static/style.css?v=39">
+<link rel="stylesheet" href="/static/style.css?v=40">
 <link rel="stylesheet" href="/static/mobile-fit.css?v=1">
 </head>
 <body>
@@ -277,18 +277,18 @@
         <select id="liveCamSelect" class="org-select"></select>
       </div>
     </div>
-    <div class="kpis kpis-6" id="liveTelemetryStrip" style="margin-bottom:18px">
-      <div class="card kpi"><div class="row"><span class="eyebrow">Camera connection</span></div><div class="val" id="mCamConn"><span>Off</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Recording status</span></div><div class="val" id="mRecStat"><span>Standby</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Live FPS</span></div><div class="val" id="mLiveFps"><span>0.0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">People detected</span></div><div class="val ok" id="mPeopleCnt"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Active violations</span></div><div class="val bad" id="mViolCnt"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Confidence</span></div><div class="val" id="mConfPct"><span>—</span></div></div>
-    </div>
     <div class="grid2">
       <div class="card" id="stageHome">
-        <div class="card-head"><div><div class="eyebrow">AI Vision Feed</div><h3>Camera stream</h3></div><span class="tag" id="tagCam1">Browser</span></div>
+        <div class="card-head"><div><div class="eyebrow">Camera preview + telemetry</div><h3>Live vision feed</h3></div><span class="tag" id="tagCam1">Browser</span></div>
         <div id="stageSlot-monitoring"></div>
+        <div class="live-telemetry-bar" id="liveTelemetryStrip">
+          <div class="lt-item"><small>Connection</small><b id="mCamConn"><span>Off</span></b></div>
+          <div class="lt-item"><small>Recording</small><b id="mRecStat"><span>Standby</span></b></div>
+          <div class="lt-item"><small>Live FPS</small><b id="mLiveFps"><span>0.0</span></b></div>
+          <div class="lt-item"><small>People</small><b id="mPeopleCnt" style="color:var(--ok)"><span>0</span></b></div>
+          <div class="lt-item"><small>Violations</small><b id="mViolCnt" style="color:var(--bad)"><span>0</span></b></div>
+          <div class="lt-item"><small>Confidence</small><b id="mConfPct"><span>—</span></b></div>
+        </div>
       </div>
       <div class="card">
         <div class="card-head"><div><div class="eyebrow">Right now</div><h3>Worker PPE &amp; Zone Status</h3></div></div>
@@ -369,9 +369,9 @@
       </div>
     </div>
 
-    <div class="card" style="margin-bottom:18px">
-      <div class="card-head"><div><div class="eyebrow">Real-time notifications</div><h3>Active &amp; recent alerts</h3></div><button class="btn sm" id="refreshAlerts">Refresh</button></div>
-      <div id="alertsFeed"></div>
+    <div class="card inc-timeline-card" style="margin-bottom:18px">
+      <div class="card-head"><div><div class="eyebrow">Live alert timeline</div><h3>Recent safety timeline</h3></div><button class="btn sm" id="refreshAlerts">Refresh</button></div>
+      <div id="alertsFeed" class="inc-timeline"></div>
     </div>
 
     <div class="card">
@@ -520,28 +520,37 @@
     </div>
   </section>
 
-  <!-- WORKERS SETTINGS -->
+  <!-- WORKERS SETTINGS (4-Step Tabbed Registration + Full-Width Directory) -->
   <section class="view" id="view-settings">
     <div class="page-head">
-      <div><div class="eyebrow" style="color:var(--accent-d)">● Chemical industry workforce &amp; health</div><h2>Workers settings</h2></div>
+      <div><div class="eyebrow" style="color:var(--accent-d)">● Chemical industry workforce &amp; health</div><h2>Worker profiles &amp; registration</h2></div>
     </div>
 
-    <div class="kpis k4">
-      <div class="card kpi"><div class="row"><span class="eyebrow">Total plant workers</span><span class="ico ic-blue">👥</span></div><div class="val" id="sTotalWorkers"><span>0</span></div><div class="note" id="sIndustryNote">Chemical Industry</div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Registered profiles</span><span class="ico ic-green">▤</span></div><div class="val" id="sRegWorkers"><span>0</span></div><div class="note">Workers saved in database</div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Illness reported</span><span class="ico ic-amber">+</span></div><div class="val" id="sIllnessCount"><span>0</span></div><div class="note">Workers with health conditions</div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Restricted / Leave</span><span class="ico ic-red">!</span></div><div class="val" id="sRestrictedCount"><span>0</span></div><div class="note">Excluded from hazard zones</div></div>
+    <div class="stat-strip" style="margin-bottom:18px">
+      <div class="ss-item"><small>Total plant workers</small><b id="sTotalWorkers"><span>0</span></b><span class="ss-note" id="sIndustryNote">Chemical Industry</span></div>
+      <div class="ss-item"><small>Registered profiles</small><b id="sRegWorkers" style="color:var(--ok)"><span>0</span></b><span class="ss-note">Saved in database</span></div>
+      <div class="ss-item"><small>Illness reported</small><b id="sIllnessCount" style="color:var(--warn)"><span>0</span></b><span class="ss-note">Health conditions</span></div>
+      <div class="ss-item"><small>Restricted / Leave</small><b id="sRestrictedCount" style="color:var(--bad)"><span>0</span></b><span class="ss-note">Excluded from hazard zones</span></div>
     </div>
 
-    <div class="grid-eq">
-      <div class="card">
-        <div class="card-head"><div><div class="eyebrow">Facility configuration</div><h3>Chemical industry workforce</h3></div></div>
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-head">
+        <div><div class="eyebrow">Four-step registration &amp; setup</div><h3 id="workerFormTitle">Add worker &amp; facility configuration</h3></div>
+      </div>
+      <div class="step-tabs" role="tablist" aria-label="Registration steps">
+        <button type="button" class="step-tab active" data-step-tab="1">1. Facility &amp; PPE Rules</button>
+        <button type="button" class="step-tab" data-step-tab="2">2. Worker Identity</button>
+        <button type="button" class="step-tab" data-step-tab="3">3. Zone &amp; Duty Check-In</button>
+        <button type="button" class="step-tab" data-step-tab="4">4. Health &amp; Illness</button>
+      </div>
+
+      <div class="step-panel active" data-step-panel="1">
         <form id="facilityForm" class="form-grid">
           <div class="field"><label for="facIndustry">Industry type</label><input type="text" id="facIndustry" required></div>
           <div class="field"><label for="facTotalWorkers">Total workers in plant</label><input type="number" id="facTotalWorkers" min="0" required></div>
-          <div class="field full"><label for="facName">Plant / facility name</label><input type="text" id="facName" required></div>
+          <div class="field"><label for="facName">Plant / facility name</label><input type="text" id="facName" required></div>
           <div class="field"><label for="facShift">Active shift</label><input type="text" id="facShift"></div>
-          <div class="field"><label for="facContact">Emergency contact</label><input type="text" id="facContact"></div>
+          <div class="field full"><label for="facContact">Emergency contact</label><input type="text" id="facContact"></div>
           <div class="field full">
             <label>AI PPE Kit Detection Rules (Saved persistently)</label>
             <div class="group" style="flex-wrap:wrap;gap:12px;padding-top:4px">
@@ -550,48 +559,72 @@
               <label class="field-check"><input type="checkbox" class="ppe-req-chk" value="vest" checked> Safety Vest</label>
               <label class="field-check"><input type="checkbox" class="ppe-req-chk" value="gloves" checked> Gloves</label>
               <label class="field-check"><input type="checkbox" class="ppe-req-chk" value="mask" checked> Mask</label>
+              <label class="field-check"><input type="checkbox" class="ppe-req-chk" value="shoes" checked> Shoes</label>
             </div>
           </div>
-          <div class="full controls" style="margin-top:4px"><button type="submit" class="btn primary">Save facility settings</button></div>
+          <div class="full controls" style="margin-top:4px">
+            <button type="submit" class="btn primary">Save facility settings</button>
+            <button type="button" class="btn" data-step-goto="2">Next: Worker Identity →</button>
+          </div>
         </form>
       </div>
 
-      <div class="card">
-        <div class="card-head"><div><div class="eyebrow">Worker health registry</div><h3 id="workerFormTitle">Add worker &amp; illness details</h3></div></div>
-        <form id="workerForm" class="form-grid">
-          <input type="hidden" id="wEditId" value="">
-          <div class="field"><label for="wCode">Employee ID</label><input type="text" id="wCode" placeholder="e.g. CHM-104" required></div>
-          <div class="field"><label for="wName">Worker full name</label><input type="text" id="wName" placeholder="e.g. Meera Joshi" required></div>
-          <div class="field"><label for="wDept">Department / Role</label><input type="text" id="wDept" placeholder="e.g. Acid Storage / Reactor" required></div>
-          <div class="field"><label for="wZone">Assigned zone</label><select id="wZone"><option value="Entry / Safe Zone">Entry / Safe Zone</option><option value="Dangerous Process Area">Dangerous Process Area</option><option value="Restricted Hazard Zone">Restricted Hazard Zone</option></select></div>
-          <div class="field">
-            <label for="wIllness">Illness / Medical condition</label>
-            <input type="text" id="wIllness" list="illnessPresets" placeholder="None or specify illness" value="None">
-            <datalist id="illnessPresets">
-              <option value="None">
-              <option value="Asthma / Respiratory sensitivity">
-              <option value="Chemical Skin Allergy / Dermatitis">
-              <option value="Heat Sensitivity / Vertigo">
-              <option value="Hypertension">
-              <option value="Eye / Fume Sensitivity">
-            </datalist>
+      <form id="workerForm">
+        <input type="hidden" id="wEditId" value="">
+        <div class="step-panel" data-step-panel="2" hidden>
+          <div class="form-grid">
+            <div class="field"><label for="wCode">Employee ID</label><input type="text" id="wCode" placeholder="e.g. CHM-104" required></div>
+            <div class="field"><label for="wName">Worker full name</label><input type="text" id="wName" placeholder="e.g. Meera Joshi" required></div>
+            <div class="field full"><label for="wDept">Department / Role</label><input type="text" id="wDept" placeholder="e.g. Acid Storage / Reactor" required></div>
+            <div class="full controls">
+              <button type="button" class="btn" data-step-goto="1">← Back</button>
+              <button type="button" class="btn primary" data-step-goto="3">Next: Zone &amp; Duty →</button>
+            </div>
           </div>
-          <div class="field"><label for="wFitness">Duty clearance status</label><select id="wFitness"><option value="fit">Fit for duty</option><option value="restricted">Restricted (No hazardous zones)</option><option value="leave">Medical leave</option></select></div>
-          <div class="field full"><label for="wNotes">Medical notes / PPE precautions</label><textarea id="wNotes" placeholder="Optional doctor guidance, inhaler requirement, or chemical restrictions"></textarea></div>
-          <div class="field full">
-            <label class="field-check"><input type="checkbox" id="wCheckedIn"> Mark as Checked In (Always On in Worker Register even if website closes)</label>
+        </div>
+
+        <div class="step-panel" data-step-panel="3" hidden>
+          <div class="form-grid">
+            <div class="field full"><label for="wZone">Assigned zone</label><select id="wZone"><option value="Entry / Safe Zone">Entry / Safe Zone</option><option value="Dangerous Process Area">Dangerous Process Area</option><option value="Restricted Hazard Zone">Restricted Hazard Zone</option></select></div>
+            <div class="field full">
+              <label class="field-check"><input type="checkbox" id="wCheckedIn"> Mark as Checked In (Always On in Worker Register even if website closes)</label>
+            </div>
+            <div class="full controls">
+              <button type="button" class="btn" data-step-goto="2">← Back</button>
+              <button type="button" class="btn primary" data-step-goto="4">Next: Health &amp; Illness →</button>
+            </div>
           </div>
-          <div class="full controls" style="margin-top:4px">
-            <button type="submit" class="btn primary" id="wSubmitBtn">Add worker</button>
-            <button type="button" class="btn" id="wCancelBtn" hidden>Cancel edit</button>
+        </div>
+
+        <div class="step-panel" data-step-panel="4" hidden>
+          <div class="form-grid">
+            <div class="field">
+              <label for="wIllness">Illness / Medical condition</label>
+              <input type="text" id="wIllness" list="illnessPresets" placeholder="None or specify illness" value="None">
+              <datalist id="illnessPresets">
+                <option value="None">
+                <option value="Asthma / Respiratory sensitivity">
+                <option value="Chemical Skin Allergy / Dermatitis">
+                <option value="Heat Sensitivity / Vertigo">
+                <option value="Hypertension">
+                <option value="Eye / Fume Sensitivity">
+              </datalist>
+            </div>
+            <div class="field"><label for="wFitness">Duty clearance status</label><select id="wFitness"><option value="fit">Fit for duty</option><option value="restricted">Restricted (No hazardous zones)</option><option value="leave">Medical leave</option></select></div>
+            <div class="field full"><label for="wNotes">Medical notes / PPE precautions</label><textarea id="wNotes" placeholder="Optional doctor guidance, inhaler requirement, or chemical restrictions"></textarea></div>
+            <div class="full controls" style="margin-top:4px">
+              <button type="button" class="btn" data-step-goto="3">← Back</button>
+              <button type="submit" class="btn primary" id="wSubmitBtn">Add worker</button>
+              <button type="button" class="btn" id="wCancelBtn" hidden>Cancel edit</button>
+            </div>
           </div>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <div><div class="eyebrow">Directory</div><h3>Chemical plant workers &amp; illness status</h3></div>
+        <div><div class="eyebrow">Full-width directory</div><h3>Chemical plant workers &amp; illness status</h3></div>
         <div class="group" style="flex-wrap:wrap">
           <input type="text" class="search-input" id="workerSearch" placeholder="Search name, ID, or illness…">
           <button type="button" class="btn sm active-filter" data-w-filter="all">All</button>
@@ -614,11 +647,11 @@
       <div><div class="eyebrow" style="color:var(--accent-d)">● Attendance from ID-badge scans</div><h2>Worker register</h2></div>
       <div class="group"><button class="btn" id="btnRegExport">Export CSV</button></div>
     </div>
-    <div class="kpis k4">
-      <div class="card kpi"><div class="row"><span class="eyebrow">Inside plant now</span><span class="ico ic-green">●</span></div><div class="val ok" id="regInside"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Registered workers</span><span class="ico ic-blue">▤</span></div><div class="val" id="regTotal"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Total visit days</span><span class="ico ic-amber">◷</span></div><div class="val" id="regVisitDays"><span>0</span></div><div class="note">Days with plant visits</div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Total visits till date</span><span class="ico ic-green">✓</span></div><div class="val" id="regVisitsTillDate"><span>0</span></div><div class="note">Stored cumulative visits</div></div>
+    <div class="stat-strip" style="margin-bottom:18px">
+      <div class="ss-item"><small>Inside plant now</small><b id="regInside" style="color:var(--ok)"><span>0</span></b></div>
+      <div class="ss-item"><small>Registered workers</small><b id="regTotal"><span>0</span></b></div>
+      <div class="ss-item"><small>Total visit days</small><b id="regVisitDays" style="color:var(--warn)"><span>0</span></b><span class="ss-note">Days with plant visits</span></div>
+      <div class="ss-item"><small>Total visits till date</small><b id="regVisitsTillDate" style="color:var(--ok)"><span>0</span></b><span class="ss-note">Stored cumulative visits</span></div>
     </div>
     <div class="card">
       <div class="filter-bar">
@@ -651,11 +684,11 @@
       <div><div class="eyebrow" style="color:var(--accent-d)">● Stored daily history</div><h2>Total attendance &amp; working hours</h2></div>
       <div class="group"><button class="btn sm" id="btnRefreshAttendanceHours">Refresh</button></div>
     </div>
-    <div class="kpis k4">
-      <div class="card kpi"><div class="row"><span class="eyebrow">Inside plant now</span><span class="ico ic-green">●</span></div><div class="val ok" id="ahInside"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Registered workers</span><span class="ico ic-blue">▤</span></div><div class="val" id="ahTotal"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Total visit days</span><span class="ico ic-amber">◷</span></div><div class="val" id="ahVisitDays"><span>0</span></div><div class="note">Days with plant visits</div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Total visits till date</span><span class="ico ic-green">✓</span></div><div class="val" id="ahVisitsTillDate"><span>0</span></div><div class="note">Stored cumulative visits</div></div>
+    <div class="stat-strip" style="margin-bottom:18px">
+      <div class="ss-item"><small>Inside plant now</small><b id="ahInside" style="color:var(--ok)"><span>0</span></b></div>
+      <div class="ss-item"><small>Registered workers</small><b id="ahTotal"><span>0</span></b></div>
+      <div class="ss-item"><small>Total visit days</small><b id="ahVisitDays" style="color:var(--warn)"><span>0</span></b><span class="ss-note">Days with plant visits</span></div>
+      <div class="ss-item"><small>Total visits till date</small><b id="ahVisitsTillDate" style="color:var(--ok)"><span>0</span></b><span class="ss-note">Stored cumulative visits</span></div>
     </div>
     <div class="card">
       <div class="card-head">
@@ -840,11 +873,14 @@
       </div>
     </div>
 
-    <div class="kpis kpis-4">
-      <div class="card kpi"><div class="row"><span class="eyebrow">Active permits</span></div><div class="val ok" id="kPtwActive"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Waiting approval</span></div><div class="val warn" id="kPtwPending"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Expiring in 2 h</span></div><div class="val" id="kPtwExpiring"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Expired / closed today</span></div><div class="val" id="kPtwClosed"><span>0</span></div></div>
+    <div class="ptw-workflow" style="margin-bottom:18px">
+      <div class="wf-step"><span class="wf-num">1</span><div><small>Waiting approval</small><b id="kPtwPending" style="color:var(--warn)"><span>0</span></b></div></div>
+      <span class="wf-arrow">→</span>
+      <div class="wf-step"><span class="wf-num">2</span><div><small>Active permits</small><b id="kPtwActive" style="color:var(--ok)"><span>0</span></b></div></div>
+      <span class="wf-arrow">→</span>
+      <div class="wf-step"><span class="wf-num">3</span><div><small>Expiring in 2 h</small><b id="kPtwExpiring"><span>0</span></b></div></div>
+      <span class="wf-arrow">→</span>
+      <div class="wf-step"><span class="wf-num">4</span><div><small>Expired / closed</small><b id="kPtwClosed"><span>0</span></b></div></div>
     </div>
 
     <div class="grid2">
@@ -903,11 +939,17 @@
       </div>
     </div>
 
-    <div class="kpis kpis-4">
-      <div class="card kpi"><div class="row"><span class="eyebrow">Valid certificates</span></div><div class="val ok" id="kTrValid"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Expire in 30 days</span></div><div class="val warn" id="kTrExpiring"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Expired</span></div><div class="val bad" id="kTrExpired"><span>0</span></div></div>
-      <div class="card kpi"><div class="row"><span class="eyebrow">Blocked from hazard zones</span></div><div class="val" id="kTrBlocked"><span>0</span></div><div class="note">until renewed</div></div>
+    <div class="card tr-progress-card" style="margin-bottom:18px">
+      <div class="tr-progress-head">
+        <div><div class="eyebrow">Compliance progress</div><h3>Workforce certificate readiness</h3></div>
+        <div class="tr-stat-pills">
+          <span class="tr-pill ok">Valid: <b id="kTrValid"><span>0</span></b></span>
+          <span class="tr-pill warn">Expiring 30d: <b id="kTrExpiring"><span>0</span></b></span>
+          <span class="tr-pill bad">Expired: <b id="kTrExpired"><span>0</span></b></span>
+          <span class="tr-pill muted">Blocked zones: <b id="kTrBlocked"><span>0</span></b></span>
+        </div>
+      </div>
+      <div class="tr-progress-track"><div class="tr-progress-fill" id="trProgressFill" style="width:0%"></div></div>
     </div>
 
     <div class="grid2">
@@ -1113,7 +1155,7 @@
   <span>Ask GUARDIAN</span>
 </button>
 
-<script src="/static/app.js?v=55"></script>
+<script src="/static/app.js?v=56"></script>
 <script src="/static/mobile-fit.js?v=1" defer></script>
 </body>
 </html>

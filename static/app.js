@@ -4992,6 +4992,11 @@
       if ($("kTrExpiring")) $("kTrExpiring").innerHTML = `<span>${k.expiring_30d || 0}</span>`;
       if ($("kTrExpired")) $("kTrExpired").innerHTML = `<span>${k.expired || 0}</span>`;
       if ($("kTrBlocked")) $("kTrBlocked").innerHTML = `<span>${k.blocked || 0}</span>`;
+      if ($("trProgressFill")) {
+        const tot = (k.valid || 0) + (k.expiring_30d || 0) + (k.expired || 0);
+        const pct = tot > 0 ? Math.round(((k.valid || 0) / tot) * 100) : 100;
+        $("trProgressFill").style.width = `${pct}%`;
+      }
 
       const tbody = $("trainingTbody");
       if (tbody) {
@@ -5091,6 +5096,24 @@
       }
     });
   }
+
+  /* Four-step tabbed registration form in Worker Profiles */
+  function setWorkerRegStep(stepNum) {
+    document.querySelectorAll(".step-tab[data-step-tab]").forEach((b) => {
+      b.classList.toggle("active", b.getAttribute("data-step-tab") === String(stepNum));
+    });
+    document.querySelectorAll(".step-panel[data-step-panel]").forEach((p) => {
+      const match = p.getAttribute("data-step-panel") === String(stepNum);
+      p.classList.toggle("active", match);
+      p.hidden = !match;
+    });
+  }
+  document.querySelectorAll(".step-tab[data-step-tab]").forEach((b) => {
+    b.addEventListener("click", () => setWorkerRegStep(b.getAttribute("data-step-tab")));
+  });
+  document.querySelectorAll("[data-step-goto]").forEach((b) => {
+    b.addEventListener("click", () => setWorkerRegStep(b.getAttribute("data-step-goto")));
+  });
 
   function refreshAnalytics() {
     loadMetrics();
