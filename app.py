@@ -40,6 +40,7 @@ from attendance import check_out as attendance_check_out, register_attendance_ro
 from guardian_bot import register_guardian_routes
 from user_admin import register_user_admin_routes
 from plant_operations import register_plant_operations_routes
+from backend_modules import register_modular_backend
 from safety_engine import FRAME_HEIGHT, FRAME_WIDTH, PPEStabilizer, ViolationTracker, evaluate_frame
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -2251,6 +2252,11 @@ def get_incidents(ctx):
                    COALESCE(NULLIF(i.incident_code, ''), printf('INC-%04d', i.id)) AS incident_code,
                    i.organization_id, i.site_id, i.camera_id, i.area, i.violation_type,
                    i.title, i.description, i.severity, i.status, i.confidence, i.created_at,
+                   COALESCE(NULLIF(i.worker_label, ''), 'Frame Worker') AS worker_label,
+                   COALESCE(i.assigned_to, '') AS assigned_to,
+                   COALESCE(i.acknowledged_by, '') AS acknowledged_by,
+                   COALESCE(i.investigation_notes, '') AS investigation_notes,
+                   COALESCE(i.closure_approved_by, '') AS closure_approved_by,
                    s.name AS site_name,
                    c.camera_code, c.name AS camera_name,
                    o.name AS company_name,
@@ -2896,6 +2902,7 @@ register_attendance_routes(app, require_auth, OFFICER_ROLES, ADMIN_ROLES, _log_a
 register_guardian_routes(app, require_auth, OFFICER_ROLES, ADMIN_ROLES, get_connection)
 register_user_admin_routes(app, require_auth, get_connection)
 register_plant_operations_routes(app, require_auth, OFFICER_ROLES, ADMIN_ROLES, get_connection, _log_audit)
+register_modular_backend(app, require_auth, OFFICER_ROLES, ADMIN_ROLES, get_connection, _log_audit, _scope_clause)
 
 
 @app.route("/attendance")
@@ -3143,7 +3150,19 @@ def stop_recording(ctx):
         filename = recording_filename
         recording_filename = None
 
-    return jsonify({"status": "stopped", "filename": filename})
+    return jsonify({"status": "stopped", "filename": filename, "download_url": f"/api/record/download/{filename}" if filename else None})
+
+
+@app.route("/api/record/download/<path:filename>", methods=["GET"])
+@require_auth(OFFICER_ROLES | {"viewer"})
+def download_recording(ctx, filename):
+    from flask import send_from_directory
+    from werkzeug.utils import secure_filename
+    safe = secure_filename(filename)
+    path = RECORDINGS_DIR / safe
+    if not safe or not path.exists():
+        return jsonify({"error": "Recording not found"}), 404
+    return send_from_directory(str(RECORDINGS_DIR), safe, as_attachment=True)
 
 
 def _retention_loop():

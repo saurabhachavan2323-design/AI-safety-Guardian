@@ -464,24 +464,24 @@
 
   /* ---------------- Navigation ---------------- */
   const names = {
-    overview: "Overview",
+    overview: "Dashboard",
     monitoring: "Live Monitoring",
-    cameras: "Camera & Site Management",
-    incidents: "Incident & Emergency Management",
-    zones: "Safety Management",
+    cameras: "Cameras & Sites",
+    incidents: "Incident Management",
+    zones: "Safety Zones & Rules",
     analytics: "Safety Analytics",
-    reports: "Reports & Statistics",
+    reports: "Reports & Reports Archive",
     settings: "Worker Profiles",
-    users: "User & Role Management",
+    users: "Users & Permissions",
     accounts: "Add New Account",
-    audit: "Daily Updates & Audit Logs",
+    audit: "Audit & Activity Logs",
     register: "Worker Register",
     "attendance-hours": "Total Attendance & Working Hours",
-    guardian: "Guardian AI Assistant",
+    guardian: "GUARDIAN AI Assistant",
     permits: "Permit to Work",
-    chemicals: "Chemical Inventory & SDS",
+    chemicals: "Chemical Management",
     training: "Training & Certificates",
-    system: "System Status",
+    system: "System Health",
   };
   let activeNavKey = "overview";
   let activeAuditFilter = "logins";
@@ -490,12 +490,12 @@
   const LANG_SPEECH = { en: "en-US", mr: "mr-IN", hi: "hi-IN" };
   const I18N = {
     en: {
-      overview: "Overview", monitoring: "Live Monitoring", cameras: "Camera & Site Management",
-      chemicals: "Chemical Inventory", permits: "Permit to Work", training: "Training & Certificates",
+      overview: "Dashboard", monitoring: "Live Monitoring", cameras: "Cameras & Sites",
+      chemicals: "Chemical Management", permits: "Permit to Work", training: "Training & Certificates",
       register: "Worker Register", settings: "Worker Profiles", "attendance-hours": "Total Attendance & Working Hours",
-      incidents: "Incident Reports", zones: "Safety Management", guardian: "Guardian AI Assistant",
-      analytics: "Safety Analytics", reports: "Reports & Statistics", users: "User & Role Management",
-      audit: "Audit Logs", system: "System Status",
+      incidents: "Incident Reports", zones: "Safety Zones & Rules", guardian: "GUARDIAN AI Assistant",
+      analytics: "Safety Analytics", reports: "Reports & Reports Archive", users: "Users & Permissions",
+      audit: "Audit & Activity Logs", system: "System Health",
       greet_m: "Good Morning", greet_a: "Good Afternoon", greet_e: "Good Evening",
     },
     mr: {
@@ -1231,6 +1231,9 @@
     overlay.hidden = running;
     overlay.classList.remove("err");
     out.classList.toggle("show", running);
+    if ($("mCamConn")) $("mCamConn").innerHTML = `<span style="color:${running ? "var(--ok)" : "var(--ink3)"}">${running ? "Live" : "Off"}</span>`;
+    if ($("mRecStat")) $("mRecStat").innerHTML = `<span style="color:${recording ? "var(--bad)" : "var(--ink2)"}">${recording ? "Recording" : "Standby"}</span>`;
+    if (!running && $("mLiveFps")) $("mLiveFps").innerHTML = `<span>0.0</span>`;
   }
 
   function showError(title, text) {
@@ -1345,7 +1348,9 @@
             msg.textContent = r.background_24x7 ? "Viewing 24/7 background monitor (stays active if closed)" : "Pulling mobile/IP stream…";
           }
           const now = performance.now();
-          $("fps").textContent = (1000 / (now - last)).toFixed(1) + " FPS";
+          const fpsVal = (1000 / Math.max(1, now - last)).toFixed(1);
+          $("fps").textContent = fpsVal + " FPS";
+          if ($("mLiveFps")) $("mLiveFps").innerHTML = `<span>${fpsVal}</span>`;
           $("latency").textContent = Math.round(now - t0) + " ms";
           last = now;
         } catch (e) {
@@ -1376,7 +1381,9 @@
           if (!running) break;
           handleFrameResult(r, out, "primary");
           const now = performance.now();
-          $("fps").textContent = (1000 / (now - last)).toFixed(1) + " FPS";
+          const fpsVal = (1000 / Math.max(1, now - last)).toFixed(1);
+          $("fps").textContent = fpsVal + " FPS";
+          if ($("mLiveFps")) $("mLiveFps").innerHTML = `<span>${fpsVal}</span>`;
           $("latency").textContent = Math.round(now - t0) + " ms";
           last = now;
         } catch (e) {
@@ -1412,6 +1419,15 @@
   $("bannerAction").addEventListener("click", () => show("incidents"));
 
   function renderLive(dets, workers) {
+    const wList = workers || [];
+    const dList = dets || [];
+    if ($("mPeopleCnt")) $("mPeopleCnt").innerHTML = `<span>${wList.length}</span>`;
+    const violCount = wList.filter((w) => !w.compliant).length;
+    if ($("mViolCnt")) $("mViolCnt").innerHTML = `<span>${violCount}</span>`;
+    const confs = wList.map((w) => Number(w.confidence || 0)).filter((c) => c > 0);
+    if (!confs.length) dList.forEach((d) => { if (d.confidence) confs.push(Number(d.confidence)); });
+    const avgConf = confs.length ? (confs.reduce((a, b) => a + b, 0) / confs.length).toFixed(0) + "%" : "—";
+    if ($("mConfPct")) $("mConfPct").innerHTML = `<span>${avgConf}</span>`;
     const wBox = $("workerList");
     wBox.textContent = "";
     if (!workers.length) {
@@ -1472,16 +1488,109 @@
     });
   }
 
+  let localRecorder = null;
+  let localRecChunks = [];
+
+  async function notifyDownloadDone(fname) {
+    toast("Download done · Saved to device storage: " + fname);
+    if (!("Notification" in window)) return;
+    try {
+      if (Notification.permission === "default") await Notification.requestPermission();
+      if (Notification.permission === "granted") {
+        const opts = {
+          body: `Recording saved to your device storage (${fname})`,
+          icon: "/static/logo.png",
+          badge: "/static/logo.png",
+          tag: "sg-recording-saved",
+        };
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+          const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+          if (reg && reg.showNotification) {
+            await reg.showNotification("Download Done — AI Safety Guardian", opts);
+            return;
+          }
+        }
+        new Notification("Download Done — AI Safety Guardian", opts);
+      }
+    } catch (e) {}
+  }
+
+  function triggerDeviceDownload(blobOrUrl, fname) {
+    const a = document.createElement("a");
+    let objUrl = null;
+    if (blobOrUrl instanceof Blob) {
+      objUrl = URL.createObjectURL(blobOrUrl);
+      a.href = objUrl;
+    } else {
+      a.href = blobOrUrl;
+    }
+    a.download = fname;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      a.remove();
+      if (objUrl) URL.revokeObjectURL(objUrl);
+    }, 1500);
+  }
+
+  function startLocalMediaRecorder() {
+    localRecChunks = [];
+    localRecorder = null;
+    if (typeof MediaRecorder === "undefined") return;
+    const recStream = stream || (canvas && canvas.captureStream ? canvas.captureStream(10) : null);
+    if (!recStream) return;
+    const mimePrefs = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    const mime = mimePrefs.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+    try {
+      localRecorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+      localRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) localRecChunks.push(ev.data); };
+      localRecorder.start(1000);
+    } catch (e) {
+      localRecorder = null;
+    }
+  }
+
+  function stopLocalMediaRecorder() {
+    return new Promise((resolve) => {
+      if (!localRecorder || localRecorder.state === "inactive") { resolve(null); return; }
+      const mime = localRecorder.mimeType || "video/webm";
+      localRecorder.onstop = () => {
+        const blob = localRecChunks.length ? new Blob(localRecChunks, { type: mime }) : null;
+        localRecChunks = [];
+        localRecorder = null;
+        resolve(blob);
+      };
+      try { localRecorder.stop(); } catch (e) { resolve(null); }
+    });
+  }
+
   async function toggleRecording() {
     try {
       if (!recording) {
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(() => {});
+        }
         const r = await j("/api/record/start", { method: "POST" });
         recording = true;
-        toast("Recording to " + (r.filename || "recordings/"));
+        startLocalMediaRecorder();
+        toast("Recording started (will save to your device storage)");
       } else {
         const r = await j("/api/record/stop", { method: "POST" });
         recording = false;
-        toast("Saved " + (r.filename || "recording"));
+        const blob = await stopLocalMediaRecorder();
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        if (blob && blob.size > 0) {
+          const ext = (blob.type || "").includes("mp4") ? "mp4" : "webm";
+          const fname = `safety_recording_${stamp}.${ext}`;
+          triggerDeviceDownload(blob, fname);
+          notifyDownloadDone(fname);
+        } else if (r.download_url && r.filename) {
+          triggerDeviceDownload(withOrg(r.download_url), r.filename);
+          notifyDownloadDone(r.filename);
+        } else {
+          toast("Saved " + (r.filename || "recording"));
+        }
       }
     } catch (e) {
       toast("Recording failed");
@@ -2737,7 +2846,7 @@
       tbody.textContent = "";
       if (!incidents.length) {
         const tr = document.createElement("tr"), td = document.createElement("td");
-        td.colSpan = 8;
+        td.colSpan = 9;
         td.className = "empty";
         td.append(el("b", "", "No incidents match your filters"));
         tr.appendChild(td);
@@ -2752,16 +2861,21 @@
         const tdId = el("td");
         tdId.append(el("b", "", inc.incident_code));
         const tdViol = el("td", "", inc.title);
+        const tdWorker = el("td", "", inc.worker_label || "Frame Worker");
+        const tdLoc = el("td", "", `${inc.site_name || ""} · ${inc.area} (${inc.camera_code || "CAM"})`);
         const tdSev = el("td");
         tdSev.append(el("span", "pill " + sevPillClass(inc.severity), inc.severity.toUpperCase()));
-        const tdLoc = el("td", "", `${inc.site_name || ""} · ${inc.area}`);
-        const tdCam = el("td", "", inc.camera_code || "CAM");
+        const tdEv = el("td", "", `${inc.has_evidence ? "Captured" : "None"} · ${inc.action_count || 0} actions`);
         const tdSt = el("td");
         tdSt.append(el("span", "pill " + statusPillClass(inc.status), inc.status.replace("_", " ").toUpperCase()));
-        const tdEv = el("td", "", `${inc.has_evidence ? "Screenshot" : "None"} · ${inc.action_count || 0} actions`);
+        const tdAct = el("td");
+        const btnInv = el("button", "btn sm", inc.assigned_to ? "Investigating" : "Assign investigation");
+        btnInv.type = "button";
+        btnInv.addEventListener("click", (ev) => { ev.stopPropagation(); openIncidentModal(inc.id); });
+        tdAct.appendChild(btnInv);
         const tdTime = el("td", "conf", fmtTime(inc.created_at));
 
-        tr.append(tdId, tdViol, tdSev, tdLoc, tdCam, tdSt, tdEv, tdTime);
+        tr.append(tdId, tdViol, tdWorker, tdLoc, tdSev, tdEv, tdSt, tdAct, tdTime);
         tbody.appendChild(tr);
       });
     } catch (e) {}
@@ -2830,13 +2944,19 @@
       const kv = $("modKv");
       kv.textContent = "";
       [
+        ["Worker", inc.worker_label || "Frame Worker"],
         ["Severity", inc.severity.toUpperCase()],
         ["Status", inc.status.replace("_", " ").toUpperCase()],
         ["Site / Area", `${inc.site_name || ""} · ${inc.area}`],
         ["Camera", `${inc.camera_code || ""} (${inc.camera_name || ""})`],
         ["Confidence", `${inc.confidence || 0}%`],
+        ["Acknowledged By", inc.acknowledged_by ? `${inc.acknowledged_by} (${fmtTime(inc.acknowledged_at)})` : "Pending"],
+        ["Assigned To", inc.assigned_to || "Unassigned"],
+        ["Closure Approval", inc.closure_approved_by ? `${inc.closure_approved_by} (${fmtTime(inc.closure_approved_at)})` : "Pending"],
         ["Description", inc.description || "—"],
       ].forEach(([k, v]) => kv.append(el("dt", "", k), el("dd", "", v)));
+      if ($("modAssignTo")) $("modAssignTo").value = inc.assigned_to || (activeUser ? activeUser.full_name : "");
+      if ($("modInvestNotes")) $("modInvestNotes").value = inc.investigation_notes || "";
 
       const actList = $("modActionsList");
       actList.textContent = "";
@@ -2866,6 +2986,47 @@
   $("incidentModal").addEventListener("click", (e) => {
     if (e.target === $("incidentModal")) $("incidentModal").hidden = true;
   });
+  if ($("btnAckIncident")) {
+    $("btnAckIncident").addEventListener("click", async () => {
+      if (!currentIncidentId) return;
+      try {
+        await j(`/api/incidents/${currentIncidentId}/acknowledge`, { method: "POST" });
+        toast("Incident acknowledged");
+        openIncidentModal(currentIncidentId);
+        loadIncidents();
+      } catch (err) { toast(err.message || "Could not acknowledge"); }
+    });
+  }
+  if ($("btnSaveInvest")) {
+    $("btnSaveInvest").addEventListener("click", async () => {
+      if (!currentIncidentId) return;
+      try {
+        await j(`/api/incidents/${currentIncidentId}/investigate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            assigned_to: $("modAssignTo") ? $("modAssignTo").value : "",
+            investigation_notes: $("modInvestNotes") ? $("modInvestNotes").value : "",
+          }),
+        });
+        toast("Investigation assigned & notes saved");
+        openIncidentModal(currentIncidentId);
+        loadIncidents();
+      } catch (err) { toast(err.message || "Could not save investigation"); }
+    });
+  }
+  if ($("btnApproveClosure")) {
+    $("btnApproveClosure").addEventListener("click", async () => {
+      if (!currentIncidentId) return;
+      try {
+        await j(`/api/incidents/${currentIncidentId}/approve_closure`, { method: "POST" });
+        toast("Incident closure approved");
+        openIncidentModal(currentIncidentId);
+        loadIncidents();
+        loadMetrics();
+      } catch (err) { toast(err.message || "Could not approve closure"); }
+    });
+  }
 
   $("modSaveStatus").addEventListener("click", async () => {
     if (!currentIncidentId) return;

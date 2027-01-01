@@ -740,6 +740,53 @@ def register_guardian_routes(app, require_auth, officer_roles, admin_roles, get_
             )
             source = "protocol"
 
+        # 2b) First-aid, bandage, chemical illness & doctor suggestion guidance (non-PII general medical guidance)
+        if reply is None and any(k in q_low for k in ("bandage", "burn", "first aid", "doctor", "hospital", "rash", "dermatitis", "eye splash", "eyewash", "inhale", "breathing", "cough", "dizziness", "faint", "cut", "bleed", "wound", "illness", "medical")):
+            if any(k in q_low for k in ("eye", "eyewash", "vision")):
+                reply = (
+                    "**Chemical Eye Splash — First Aid & Doctor Advice**\n"
+                    "- **Flush immediately** at the emergency eyewash station for **15–20 minutes** holding eyelids open.\n"
+                    "- **Do not rub** the eye or apply ointments/neutralizers.\n"
+                    "- Cover loosely with a **sterile eye pad / clean gauze bandage**.\n"
+                    "- **Doctor to consult:** **Ophthalmologist (Eye Specialist)** or Plant Medical Officer urgently."
+                )
+            elif any(k in q_low for k in ("burn", "acid", "alkali", "corrosive", "scald")):
+                reply = (
+                    "**Chemical / Thermal Burn — First Aid, Bandage & Doctor Advice**\n"
+                    "- **Remove contaminated clothing/PPE** carefully and rinse with cool running water for **15–20 minutes**.\n"
+                    "- **Bandage:** Cover loosely with a **sterile non-stick dressing or clean dry gauze** (never apply ice, butter, or tight adhesive directly on burnt skin).\n"
+                    "- **Doctor to consult:** **Plant Medical Officer / Burn Specialist / Dermatologist** immediately for evaluation."
+                )
+            elif any(k in q_low for k in ("cut", "bleed", "wound", "bandage", "laceration")):
+                reply = (
+                    "**Cut / Wound — First Aid, Bandaging & Doctor Advice**\n"
+                    "- **Wash hands & clean wound** gently with sterile saline or clean running water.\n"
+                    "- **Apply antiseptic**, place a **sterile gauze pad**, and wrap firmly (not too tight) with a **roller bandage** to stop bleeding.\n"
+                    "- **Doctor to consult:** **General Physician / Trauma Doctor** if bleeding continues, stitches are needed, or for a **Tetanus (TT) shot**."
+                )
+            elif any(k in q_low for k in ("inhale", "breathing", "cough", "gas", "fume", "vapour", "vapor", "respirat")):
+                reply = (
+                    "**Chemical Fume / Gas Inhalation — First Aid & Doctor Advice**\n"
+                    "- **Move to fresh air immediately** and loosen tight collars/clothing; keep the worker seated and calm.\n"
+                    "- **Do not force fluids** if drowsy; provide oxygen if trained medical staff are on site.\n"
+                    "- **Doctor to consult:** **Pulmonologist / Emergency Physician** right away, even if symptoms improve initially."
+                )
+            elif any(k in q_low for k in ("rash", "skin", "dermatitis", "itch", "allergy")):
+                reply = (
+                    "**Chemical Skin Rash / Dermatitis — First Aid & Doctor Advice**\n"
+                    "- **Wash the area** thoroughly with mild soap and lukewarm water; change out of contaminated workwear.\n"
+                    "- **Keep dry and protected** with a light sterile gauze if rubbing against clothing.\n"
+                    "- **Doctor to consult:** **Dermatologist** or **Occupational Health Physician** for prescribed soothing cream and patch check."
+                )
+            else:
+                reply = (
+                    "**Chemical Plant Illness / Heat & Dizziness — First Aid & Doctor Advice**\n"
+                    "- **Move the worker** to a cool, well-ventilated rest area and check alertness.\n"
+                    "- **Hydrate** with ORS/clean water if fully conscious; apply a cool damp cloth to the forehead.\n"
+                    "- **Doctor to consult:** **Plant Medical Officer / General Physician** (or **Emergency Room** if fainting, chest pain, or chemical exposure occurred)."
+                )
+            source = "protocol"
+
         # 3) a close match in the knowledge base is used as it is (same answer every time, no API call)
         if reply is None and best and best_score >= kb.STRONG and not live_q:
             reply, source = best["answer"], "knowledge"
@@ -762,6 +809,7 @@ def register_guardian_routes(app, require_auth, officer_roles, admin_roles, get_
                 "Never reveal or guess any worker's illness or medical details.\n"
                 "For an emergency happening now, tell the user to raise the alarm and follow the site procedure first.\n"
                 "Use APPROVED_KNOWLEDGE for website help, safety rules and troubleshooting: it was written or approved by this plant, so do not contradict it. "
+                "You also cover all website modules (Live Monitoring with FPS/confidence/fall detection, Incident Investigation with acknowledgement/assignment/notes/closure approval, Permit to Work, Chemical Inventory & SDS, Training & Certificates, Marathi/Hindi/English language selector, Dark/White theme) as well as chemical-industry precautions, first-aid/bandaging steps, and appropriate doctor/specialist suggestions for chemical-plant illnesses (without revealing any worker's private medical record). "
                 "If it does not cover a plant-specific procedure, say you do not have that procedure yet and suggest asking the Safety Officer; "
                 "you may add general safety guidance but label it 'General guidance'.\n"
                 "Format: use **bold** and '-' bullets; never use '#' headings.\n\n"
