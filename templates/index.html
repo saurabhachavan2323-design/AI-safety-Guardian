@@ -408,8 +408,14 @@
     <div class="grid2" id="zonesGrid">
       <div class="card" id="zoneOverlayCard">
         <div class="card-head">
-          <div><div class="eyebrow">Visual overlay</div><h3>640 × 480 Camera zone map</h3></div>
+          <div><div class="eyebrow">Visual overlay</div><h3 id="zoneMapTitle">640 × 480 Camera zone map</h3></div>
           <div class="group">
+            <select id="zoneMapSizeSelect" class="org-select" aria-label="Zone map size">
+              <option value="640x480">640 × 480 (Standard)</option>
+              <option value="960x720">960 × 720 (Large)</option>
+              <option value="1280x720">1280 × 720 (HD Wide)</option>
+              <option value="1920x1080">1920 × 1080 (Full HD)</option>
+            </select>
             <button type="button" class="btn sm" id="btnZoneExpand">⤢ Larger View</button>
             <button type="button" class="btn sm" id="btnZoneFullscreen">⛶ Fullscreen</button>
           </div>
@@ -1107,7 +1113,7 @@
   <span>Ask GUARDIAN</span>
 </button>
 
-<script src="/static/app.js?v=53"></script>
+<script src="/static/app.js?v=54"></script>
 <script src="/static/mobile-fit.js?v=1" defer></script>
 </body>
 </html>

@@ -2550,10 +2550,12 @@ def update_zone(ctx, zone_id):
     except (TypeError, ValueError):
         return jsonify({"error": "Zone coordinates must be integers"}), 400
 
-    x1 = max(0, min(x1, FRAME_WIDTH - 20))
-    y1 = max(0, min(y1, FRAME_HEIGHT - 20))
-    x2 = max(x1 + 20, min(x2, FRAME_WIDTH))
-    y2 = max(y1 + 20, min(y2, FRAME_HEIGHT))
+    max_w = max(FRAME_WIDTH, 1920)
+    max_h = max(FRAME_HEIGHT, 1080)
+    x1 = max(0, min(x1, max_w - 20))
+    y1 = max(0, min(y1, max_h - 20))
+    x2 = max(x1 + 20, min(x2, max_w))
+    y2 = max(y1 + 20, min(y2, max_h))
     enabled = 1 if data.get("enabled", True) else 0
     require_ppe = 1 if data.get("require_ppe", True) else 0
     new_camera_id = data.get("camera_id")

@@ -3074,10 +3074,39 @@
 
   /* ---------------- Safety Zones ---------------- */
   let zoneBackdrop = null, zoneDrag = null;
+  let zoneMapW = 640, zoneMapH = 480;
+
+  function applyZoneMapSize(sizeStr, rescaleZones) {
+    const parts = String(sizeStr || "640x480").split("x").map(Number);
+    const nw = parts[0] || 640, nh = parts[1] || 480;
+    const oldW = zoneMapW, oldH = zoneMapH;
+    zoneMapW = nw;
+    zoneMapH = nh;
+    const zc = $("zoneCanvas");
+    if (zc) {
+      zc.width = nw;
+      zc.height = nh;
+      zc.style.aspectRatio = `${nw} / ${nh}`;
+    }
+    if ($("zoneMapTitle")) $("zoneMapTitle").textContent = `${nw} × ${nh} Camera zone map`;
+    if (rescaleZones && (oldW !== nw || oldH !== nh) && currentZones.length) {
+      const sx = nw / oldW, sy = nh / oldH;
+      currentZones.forEach((z) => {
+        z.x1 = Math.round(z.x1 * sx);
+        z.y1 = Math.round(z.y1 * sy);
+        z.x2 = Math.round(z.x2 * sx);
+        z.y2 = Math.round(z.y2 * sy);
+      });
+      renderZones(currentZones);
+    } else {
+      drawZonePreview(currentZones);
+    }
+    try { localStorage.setItem("sg_zone_map_size", `${nw}x${nh}`); } catch (e) {}
+  }
 
   function zonePointer(e) {
     const r = $("zoneCanvas").getBoundingClientRect();
-    return [(e.clientX - r.left) * (640 / r.width), (e.clientY - r.top) * (480 / r.height)];
+    return [(e.clientX - r.left) * (zoneMapW / r.width), (e.clientY - r.top) * (zoneMapH / r.height)];
   }
 
   function zoneHit(px, py) {
@@ -3135,6 +3164,15 @@
         $("btnZoneExpand").textContent = expanded ? "⤡ Normal View" : "⤢ Larger View";
       });
     }
+    if ($("zoneMapSizeSelect")) {
+      const savedSize = (() => { try { return localStorage.getItem("sg_zone_map_size") || "640x480"; } catch (e) { return "640x480"; } })();
+      $("zoneMapSizeSelect").value = savedSize;
+      applyZoneMapSize(savedSize, false);
+      $("zoneMapSizeSelect").addEventListener("change", (e) => {
+        applyZoneMapSize(e.target.value, true);
+        toast(`Zone map resized to ${e.target.value.replace("x", " × ")}`);
+      });
+    }
     if ($("btnZoneFullscreen") && $("zonePreviewWrap")) {
       $("btnZoneFullscreen").addEventListener("click", () => {
         const wrap = $("zonePreviewWrap");
@@ -3164,15 +3202,15 @@
       const dx = Math.round(px - d.px), dy = Math.round(py - d.py);
       if (d.mode === "move") {
         const w = o.x2 - o.x1, h = o.y2 - o.y1;
-        z.x1 = Math.max(0, Math.min(640 - w, o.x1 + dx));
-        z.y1 = Math.max(0, Math.min(480 - h, o.y1 + dy));
+        z.x1 = Math.max(0, Math.min(zoneMapW - w, o.x1 + dx));
+        z.y1 = Math.max(0, Math.min(zoneMapH - h, o.y1 + dy));
         z.x2 = z.x1 + w;
         z.y2 = z.y1 + h;
       } else {
         if (d.mode.includes("w")) z.x1 = Math.max(0, Math.min(o.x2 - MIN, o.x1 + dx));
-        if (d.mode.includes("e")) z.x2 = Math.min(640, Math.max(o.x1 + MIN, o.x2 + dx));
+        if (d.mode.includes("e")) z.x2 = Math.min(zoneMapW, Math.max(o.x1 + MIN, o.x2 + dx));
         if (d.mode.includes("n")) z.y1 = Math.max(0, Math.min(o.y2 - MIN, o.y1 + dy));
-        if (d.mode.includes("s")) z.y2 = Math.min(480, Math.max(o.y1 + MIN, o.y2 + dy));
+        if (d.mode.includes("s")) z.y2 = Math.min(zoneMapH, Math.max(o.y1 + MIN, o.y2 + dy));
       }
       d.moved = true;
       drawZonePreview(currentZones);
@@ -3203,20 +3241,21 @@
     if (!zc) return;
     const zctx = zc.getContext("2d");
     zctx.fillStyle = "#050d18";
-    zctx.fillRect(0, 0, 640, 480);
-    if (zoneBackdrop) { if (zoneBackdrop instanceof HTMLVideoElement) drawVideoFit(zoneBackdrop, zctx, 640, 480); else zctx.drawImage(zoneBackdrop, 0, 0, 640, 480); }
+    zctx.fillRect(0, 0, zoneMapW, zoneMapH);
+    if (zoneBackdrop) { if (zoneBackdrop instanceof HTMLVideoElement) drawVideoFit(zoneBackdrop, zctx, zoneMapW, zoneMapH); else zctx.drawImage(zoneBackdrop, 0, 0, zoneMapW, zoneMapH); }
     zctx.strokeStyle = zoneBackdrop ? "rgba(0,0,0,0)" : "#0d2440";
     zctx.lineWidth = 1;
-    for (let x = 0; x <= 640; x += 40) {
+    const step = zoneMapW >= 1280 ? 80 : 40;
+    for (let x = 0; x <= zoneMapW; x += step) {
       zctx.beginPath();
       zctx.moveTo(x, 0);
-      zctx.lineTo(x, 480);
+      zctx.lineTo(x, zoneMapH);
       zctx.stroke();
     }
-    for (let y = 0; y <= 480; y += 40) {
+    for (let y = 0; y <= zoneMapH; y += step) {
       zctx.beginPath();
       zctx.moveTo(0, y);
-      zctx.lineTo(640, y);
+      zctx.lineTo(zoneMapW, y);
       zctx.stroke();
     }
 
