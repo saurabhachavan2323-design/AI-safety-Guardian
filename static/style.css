@@ -678,3 +678,7 @@ main{flex:1;min-width:0;padding:0 30px 40px;overflow-y:auto;height:100vh}
 nav .ic{width:20px;font-size:15px}
 nav .ic{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px}
 nav .ic svg{width:17px;height:17px;display:block;stroke:currentColor;flex:none}
+.grid2.zone-grid-expanded{grid-template-columns:1fr!important}
+.grid2.zone-grid-expanded #zoneOverlayCard .zone-preview-wrap{max-width:1100px;margin:0 auto 14px}
+.zone-preview-wrap:fullscreen{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;background:#120d0a;padding:16px}
+.zone-preview-wrap:fullscreen #zoneCanvas{width:auto;height:100%;max-width:100%;max-height:100%;object-fit:contain}

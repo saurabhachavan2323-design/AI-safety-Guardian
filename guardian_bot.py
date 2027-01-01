@@ -508,6 +508,14 @@ def _fallback_reply(message, intent, snapshot, clock, weather):
             f"{details}\n\n_Data as of {clock['time'][:5]}_"
         )
 
+    if "chemical" in q or "hazard" in q or "acid" in q or "toxic" in q or "flammable" in q:
+        return (
+            "**Chemical Industry Hazards & Safety Guidance**\n"
+            "- **Most dangerous plant chemicals:** Strong acids (**Sulfuric acid H₂SO₄**, **Hydrochloric acid HCl**), strong alkalis (**Sodium hydroxide NaOH**), toxic/oxidising gases (**Chlorine Cl₂**, **Ammonia NH₃**), and flammable solvents (**Toluene C₇H₈**).\n"
+            "- **Key precautions:** Keep incompatible chemicals separated (never store acids next to alkalis), wear full PPE (chemical goggles, face shield, acid-resistant gloves, apron/respirator), and keep eyewash/safety showers clear.\n"
+            "- **In an emergency:** Flush skin/eyes with water for **15–20 minutes**, move to fresh air if inhaled, and contact the Plant Medical Officer immediately."
+        )
+
     return (
         f"The AI service is unavailable, so I can only report on this system right now.\n"
         f"- Monitoring: **{mon['online_cameras']}/{mon['total_cameras']}** cameras online, **{inc['detected_today']}** incidents today, **{inc['active_alerts']}** active alerts.\n"

@@ -3129,6 +3129,19 @@
 
   function setupZoneDrag() {
     const zc = $("zoneCanvas");
+    if ($("btnZoneExpand") && $("zonesGrid")) {
+      $("btnZoneExpand").addEventListener("click", () => {
+        const expanded = $("zonesGrid").classList.toggle("zone-grid-expanded");
+        $("btnZoneExpand").textContent = expanded ? "⤡ Normal View" : "⤢ Larger View";
+      });
+    }
+    if ($("btnZoneFullscreen") && $("zonePreviewWrap")) {
+      $("btnZoneFullscreen").addEventListener("click", () => {
+        const wrap = $("zonePreviewWrap");
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => toast("Fullscreen not available"));
+      });
+    }
     if (!zc) return;
     zc.style.touchAction = "none";
     zc.addEventListener("pointerdown", (e) => {

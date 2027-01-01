@@ -9,7 +9,7 @@
 <link rel="manifest" href="/static/manifest.json">
 <link rel="apple-touch-icon" href="/static/logo.png">
 <title>AI Safety Guardian — Chemical &amp; Industrial Safety Platform</title>
-<link rel="stylesheet" href="/static/style.css?v=37">
+<link rel="stylesheet" href="/static/style.css?v=38">
 <link rel="stylesheet" href="/static/mobile-fit.css?v=1">
 </head>
 <body>
@@ -386,10 +386,16 @@
         <button class="btn" id="btnResetZones">Reset default zones</button>
       </div>
     </div>
-    <div class="grid2">
-      <div class="card">
-        <div class="card-head"><div><div class="eyebrow">Visual overlay</div><h3>640 × 480 Camera zone map</h3></div></div>
-        <div class="zone-preview-wrap"><canvas id="zoneCanvas" width="640" height="480"></canvas></div>
+    <div class="grid2" id="zonesGrid">
+      <div class="card" id="zoneOverlayCard">
+        <div class="card-head">
+          <div><div class="eyebrow">Visual overlay</div><h3>640 × 480 Camera zone map</h3></div>
+          <div class="group">
+            <button type="button" class="btn sm" id="btnZoneExpand">⤢ Larger View</button>
+            <button type="button" class="btn sm" id="btnZoneFullscreen">⛶ Fullscreen</button>
+          </div>
+        </div>
+        <div class="zone-preview-wrap" id="zonePreviewWrap"><canvas id="zoneCanvas" width="640" height="480"></canvas></div>
         
       </div>
       <div class="card">
@@ -1082,7 +1088,7 @@
   <span>Ask GUARDIAN</span>
 </button>
 
-<script src="/static/app.js?v=51"></script>
+<script src="/static/app.js?v=52"></script>
 <script src="/static/mobile-fit.js?v=1" defer></script>
 </body>
 </html>
