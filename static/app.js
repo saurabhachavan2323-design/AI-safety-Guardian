@@ -1245,12 +1245,50 @@
     out.classList.remove("show");
   }
 
+  async function acquireCameraStream(preferredDeviceId, preferredFacing) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw Object.assign(new Error("HTTPS required"), { name: "HttpsRequired" });
+    }
+    const attempts = [];
+    if (preferredDeviceId) {
+      attempts.push({ deviceId: { exact: preferredDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } });
+      attempts.push({ deviceId: { ideal: preferredDeviceId } });
+    }
+    if (preferredFacing) {
+      attempts.push({ facingMode: { ideal: preferredFacing }, width: { ideal: 640 }, height: { ideal: 480 } });
+    }
+    attempts.push({ width: { ideal: 640 }, height: { ideal: 480 } });
+    attempts.push(true);
+
+    let lastErr = null;
+    for (const vConstraint of attempts) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: vConstraint, audio: false });
+      } catch (e) {
+        lastErr = e;
+        if (e && e.name === "NotAllowedError") throw e;
+      }
+    }
+    // Last resort: try every available physical camera device
+    try {
+      const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && !isSamsungOrVirtualMobileCam(d.label));
+      for (const d of devs) {
+        try {
+          return await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId } }, audio: false });
+        } catch (e2) {
+          lastErr = e2;
+        }
+      }
+    } catch (e3) {}
+    throw lastErr || new Error("Camera unavailable");
+  }
+
   async function startMonitoring() {
     retry.hidden = true;
     if (typeof stopWallBrowserStream === "function") stopWallBrowserStream();
     const selectedCamObj = currentCameras.find((c) => String(c.id) === ($("liveCamSelect") && $("liveCamSelect").value));
-    if (selectedCamObj && selectedCamObj.stream_type === "rtsp") {
-      if ($("tagCam1")) $("tagCam1").textContent = "RTSP / IP Stream";
+    if (selectedCamObj && (selectedCamObj.stream_type === "rtsp" || selectedCamObj.stream_type === "ip_webcam")) {
+      if ($("tagCam1")) $("tagCam1").textContent = selectedCamObj.stream_type === "ip_webcam" ? "IP Webcam" : "Industrial RTSP";
       running = true;
       setState();
       saveUiPrefs({ monitoring: true });
@@ -1259,28 +1297,30 @@
       return;
     }
 
-    if ($("tagCam1")) $("tagCam1").textContent = "Browser";
+    if ($("tagCam1")) $("tagCam1").textContent = "Live Camera";
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showError(
         "Browser camera needs HTTPS",
-        ""
+        "Open this site over https:// (Railway URL) or http://localhost to use your device camera."
       );
       return;
     }
     msg.textContent = "Requesting camera…";
     try {
-      const videoConstraint = selectedDeviceId
-        ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
-        : { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } };
-      stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+      stream = await acquireCameraStream(selectedDeviceId, facingMode);
       await refreshLocalCameraDevices();
     } catch (e) {
-      const denied = e.name === "NotAllowedError",
-        used = e.name === "NotReadableError",
-        none = e.name === "NotFoundError";
+      selectedDeviceId = "";
+      const denied = e && e.name === "NotAllowedError",
+        used = e && e.name === "NotReadableError",
+        none = e && e.name === "NotFoundError";
       showError(
         denied ? "Camera permission denied" : used ? "Camera is in use" : none ? "No camera found" : "Camera unavailable",
-        ""
+        denied
+          ? "Click the camera icon in your browser address bar and allow camera access, then press Retry."
+          : used
+          ? "Close other apps/tabs using your webcam and press Retry."
+          : "Connect a webcam or choose IP Webcam / Industrial RTSP in Cameras & Sites."
       );
       msg.textContent = "Camera unavailable.";
       return;
@@ -1451,7 +1491,8 @@
             ppePill("helmet", "Helmet", w.helmet_ok),
             ppePill("vest", "Vest", w.vest_ok),
             ppePill("gloves", "Gloves", w.gloves_ok),
-            ppePill("mask", "Mask", w.mask_ok)
+            ppePill("mask", "Mask", w.mask_ok),
+            ppePill("shoes", "Shoes", w.shoes_ok !== false)
           );
         }
         if (w.fall_detected) {
@@ -2185,10 +2226,8 @@
       return false;
     }
     try {
-      const videoConstraint = selectedDeviceId
-        ? { deviceId: { exact: selectedDeviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
-        : { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } };
-      wallBrowserStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+      if (running) stopMonitoring(true);
+      wallBrowserStream = await acquireCameraStream(selectedDeviceId, facingMode);
       wallVideo.srcObject = wallBrowserStream;
       await wallVideo.play();
       wallBrowserErr = "";

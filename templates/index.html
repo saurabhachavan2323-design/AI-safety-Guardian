@@ -345,7 +345,7 @@
           <div class="field"><label for="camSiteName">Site / Location</label><input type="text" id="camSiteName" placeholder="Type any site (e.g. Main Gate, Plant A)"></div>
           <div class="field"><label for="camZoneType">Dedicated Zone</label><select id="camZoneType"><option value="safe">PPE Inspection Zone</option><option value="dangerous">Dangerous Zone</option><option value="restricted">Restricted Zone</option></select></div>
           <div class="field full"><label for="camArea">Area Label</label><input type="text" id="camArea" placeholder="e.g. Dangerous Process Area" required></div>
-          <div class="field"><label for="camType">Stream type</label><select id="camType"><option value="browser">Device camera (laptop / phone)</option><option value="rtsp">RTSP / IP Camera URL (24/7 capable)</option></select></div>
+          <div class="field"><label for="camType">Stream type</label><select id="camType"><option value="browser">Live Camera (Laptop / Mobile Browser)</option><option value="ip_webcam">IP Webcam (Mobile App / HTTP MJPEG)</option><option value="rtsp">Industrial Camera (Hikvision / Dahua / Axis RTSP &amp; ONVIF)</option></select></div>
           <div class="field"><label for="camUrl">Stream URL</label><input type="text" id="camUrl" placeholder="http://192.168.1.105:8080/shot.jpg or /video"></div>
           <div class="full"><label class="field-check"><input type="checkbox" id="camAi" checked> Enable AI safety monitoring</label></div>
           <div class="full"><label class="field-check"><input type="checkbox" id="cam24x7"> Enable 24/7 Background Monitoring (keeps inspecting even when browser is closed)</label></div>
@@ -1113,7 +1113,7 @@
   <span>Ask GUARDIAN</span>
 </button>
 
-<script src="/static/app.js?v=54"></script>
+<script src="/static/app.js?v=55"></script>
 <script src="/static/mobile-fit.js?v=1" defer></script>
 </body>
 </html>

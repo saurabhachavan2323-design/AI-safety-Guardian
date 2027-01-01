@@ -97,10 +97,10 @@ for candidate_name in ("ppe_model.pt", "best.pt"):
 
 
 def _parse_required_ppe(raw=None):
-    valid = ("helmet", "vest", "gloves", "mask")
-    source = raw if raw is not None else os.environ.get("REQUIRED_PPE", "helmet,vest,gloves,mask")
+    valid = ("helmet", "vest", "gloves", "mask", "shoes")
+    source = raw if raw is not None else os.environ.get("REQUIRED_PPE", "helmet,vest,gloves,mask,shoes")
     items = tuple(x.strip().lower() for x in str(source).split(","))
-    return tuple(x for x in items if x in valid) or ("helmet", "vest", "gloves", "mask")
+    return tuple(x for x in items if x in valid) or ("helmet", "vest", "gloves", "mask", "shoes")
 
 
 REQUIRED_PPE = _parse_required_ppe()
@@ -117,7 +117,7 @@ print("PPE mode:", ppe_mode, "| required items:", ", ".join(REQUIRED_PPE))
 initialize_database()
 ppe_stabilizer = PPEStabilizer(window=5, ttl_seconds=2.5)
 # ---- detection accuracy (see .env.example) ----
-PERSON_CONF = float(os.environ.get("PERSON_CONF", "0.35") or 0.35)
+PERSON_CONF = float(os.environ.get("PERSON_CONF", "0.30") or 0.30)
 DETECT_IMGSZ = int(os.environ.get("DETECT_IMGSZ", "640") or 640)
 PPE_CONF = float(os.environ.get("PPE_CONF", "0.30") or 0.30)
 PPE_IMGSZ = int(os.environ.get("PPE_IMGSZ", "640") or 640)
@@ -468,7 +468,7 @@ class BackgroundMonitorManager:
                 """
                 SELECT id, organization_id, site_id, camera_code, name, area, stream_url
                 FROM cameras
-                WHERE stream_type = 'rtsp' AND ai_enabled = 1 AND monitor_24x7 = 1
+                WHERE stream_type IN ('rtsp', 'ip_webcam') AND ai_enabled = 1 AND monitor_24x7 = 1
                 """
             ).fetchall()
             desired = {
@@ -1161,6 +1161,7 @@ def _compute_metrics(connection, ctx, period="all"):
         "ppe_vest": "No Safety Vest",
         "ppe_gloves": "No Gloves",
         "ppe_mask": "No Mask",
+        "ppe_shoes": "No Safety Shoes",
         "zone_restricted": "Restricted Zone",
         "zone_dangerous": "Dangerous Area",
         "fire_emergency": "Fire Emergency",
@@ -1546,14 +1547,14 @@ def create_camera(ctx):
     stream_type = str(data.get("stream_type", "browser")).strip().lower()
     stream_url = str(data.get("stream_url", "")).strip()
     if stream_url and stream_type == "browser" and stream_url.lower().startswith(("http://", "https://", "rtsp://", "rtsps://")):
-        stream_type = "rtsp"
-    if stream_type == "rtsp" and stream_url:
+        stream_type = "ip_webcam" if stream_url.lower().startswith(("http://", "https://")) else "rtsp"
+    if stream_type in ("rtsp", "ip_webcam") and stream_url:
         stream_url = RemoteStreamManager.normalize_ip_webcam_url(stream_url)
     ai_enabled = 1 if data.get("ai_enabled", True) else 0
-    monitor_24x7 = 1 if (data.get("monitor_24x7", False) and stream_type == "rtsp") else 0
+    monitor_24x7 = 1 if (data.get("monitor_24x7", False) and stream_type in ("rtsp", "ip_webcam")) else 0
 
-    if not camera_code or not name or stream_type not in ("browser", "rtsp"):
-        return jsonify({"error": "Camera ID, name, and valid stream type (browser/rtsp) required"}), 400
+    if not camera_code or not name or stream_type not in ("browser", "rtsp", "ip_webcam"):
+        return jsonify({"error": "Camera ID, name, and valid stream type (browser/ip_webcam/rtsp) required"}), 400
     if monitor_24x7 and not RemoteStreamManager.validate_url(stream_url):
         return jsonify({"error": "A valid http://, https://, or rtsp:// URL is required for 24/7 monitoring"}), 400
 
@@ -1616,26 +1617,26 @@ def update_camera(ctx, camera_id):
             status = cam["status"]
         ai_enabled = 1 if data.get("ai_enabled", cam["ai_enabled"]) else 0
         stream_type = str(data.get("stream_type", cam["stream_type"])).strip().lower()
-        if stream_type not in ("browser", "rtsp"):
+        if stream_type not in ("browser", "rtsp", "ip_webcam"):
             stream_type = cam["stream_type"]
 
         raw_url = data.get("stream_url")
         if raw_url is not None and str(raw_url).strip():
             stream_url = str(raw_url).strip()
             if stream_type == "browser" and stream_url.lower().startswith(("http://", "https://", "rtsp://", "rtsps://")):
-                stream_type = "rtsp"
+                stream_type = "ip_webcam" if stream_url.lower().startswith(("http://", "https://")) else "rtsp"
         elif stream_type == "browser" and raw_url is not None and str(raw_url).strip() == "":
             stream_url = ""
         else:
             stream_url = cam["stream_url"]
 
-        if stream_type == "rtsp" and stream_url:
+        if stream_type in ("rtsp", "ip_webcam") and stream_url:
             stream_url = RemoteStreamManager.normalize_ip_webcam_url(stream_url)
             if raw_url is not None and str(raw_url).strip():
                 status = "online"
 
         monitor_24x7 = 1 if data.get("monitor_24x7", cam["monitor_24x7"]) else 0
-        if stream_type != "rtsp":
+        if stream_type not in ("rtsp", "ip_webcam"):
             monitor_24x7 = 0
         if monitor_24x7 and not RemoteStreamManager.validate_url(stream_url):
             return jsonify({"error": "Valid http://, https://, or rtsp:// URL required for 24/7 monitoring"}), 400
@@ -2074,7 +2075,7 @@ def camera_snapshot(ctx, camera_id):
         connection.close()
     if not cam_row:
         return jsonify({"error": "Camera not found for your site/company"}), 404
-    if cam_row["stream_type"] != "rtsp" or not cam_row["stream_url"]:
+    if cam_row["stream_type"] not in ("rtsp", "ip_webcam") or not cam_row["stream_url"]:
         return jsonify({"error": "This camera has no IP Webcam URL. Use 'Set IP Webcam' in Cameras & Sites first."}), 400
 
     frame, err = remote_streams.grab_frame(camera_id, cam_row["stream_url"])

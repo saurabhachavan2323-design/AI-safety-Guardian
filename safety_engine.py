@@ -35,6 +35,11 @@ RULE_DEFINITIONS = {
         "severity": "high",
         "alert_type": "ppe_mask",
     },
+    "NO_SHOES": {
+        "title": "DANGER: Missing Safety Shoes",
+        "severity": "high",
+        "alert_type": "ppe_shoes",
+    },
     "RESTRICTED_ZONE": {
         "title": "Restricted area entry",
         "severity": "critical",
@@ -96,14 +101,42 @@ def _check_glove_roi(bgr_roi):
     return glove_ratio >= 0.16 and glove_ratio > (skin_ratio * 0.85)
 
 
+def _normalize_bgr(bgr_roi):
+    """Apply subtle CLAHE luminance normalization to improve PPE detection in dim or harsh lighting."""
+    if bgr_roi.size == 0:
+        return bgr_roi
+    try:
+        lab = cv2.cvtColor(bgr_roi, cv2.COLOR_BGR2LAB)
+        l, a, b = cv2.split(lab)
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4))
+        l2 = clahe.apply(l)
+        return cv2.cvtColor(cv2.merge((l2, a, b)), cv2.COLOR_LAB2BGR)
+    except Exception:
+        return bgr_roi
+
+
+def _check_shoes_roi(bgr_roi):
+    """Check if lower-foot ROI shows closed industrial safety boots/shoes (not bare skin)."""
+    if bgr_roi.size == 0:
+        return False
+    hsv = cv2.cvtColor(_normalize_bgr(bgr_roi), cv2.COLOR_BGR2HSV)
+    skin_ratio = _mask_ratio(hsv, (0, 30, 75), (22, 160, 255))
+    boot_ratio = (
+        _mask_ratio(hsv, (0, 0, 12), (179, 90, 95))      # black / dark charcoal safety boots
+        + _mask_ratio(hsv, (6, 40, 25), (24, 200, 145))   # brown / tan leather safety boots
+        + _mask_ratio(hsv, (18, 75, 70), (36, 255, 255))  # yellow/high-vis toe boots
+    )
+    return boot_ratio >= 0.22 and skin_ratio < 0.25
+
+
 def detect_ppe_hsv(frame, person_box):
-    """Estimate Helmet, Safety Vest, Gloves, and Mask presence using adaptive multi-region HSV analysis."""
+    """Estimate Helmet, Safety Vest, Gloves, Mask, and Safety Shoes presence using adaptive multi-region HSV analysis."""
     fh, fw = frame.shape[:2]
     x1, y1, x2, y2 = _clip_box(*person_box, width=fw, height=fh)
     w = x2 - x1
     h = y2 - y1
     if w < 24 or h < 48:
-        return False, False, False, False
+        return False, False, False, False, False
 
     aspect = float(w) / float(max(1, h))
     is_closeup = (y2 >= fh - 12 and aspect >= 0.45) or aspect >= 0.58
@@ -113,7 +146,7 @@ def detect_ppe_hsv(frame, person_box):
     hx1, hy1, hx2, hy2 = _clip_box(x1 + 0.26 * w, max(0, y1 - 0.02 * h) if not is_closeup else y1, x2 - 0.26 * w, y1 + hy2_f * h, width=fw, height=fh)
     if not is_closeup:
         hx1, hy1, hx2, hy2 = _clip_box(x1 + 0.26 * w, y1 + hy1_f * h, x2 - 0.26 * w, y1 + hy2_f * h, width=fw, height=fh)
-    head_bgr = frame[hy1:hy2, hx1:hx2]
+    head_bgr = _normalize_bgr(frame[hy1:hy2, hx1:hx2])
     helmet_ok = False
     if head_bgr.size > 0:
         head_hsv = cv2.cvtColor(head_bgr, cv2.COLOR_BGR2HSV)
@@ -165,7 +198,13 @@ def detect_ppe_hsv(frame, person_box):
         cx1, cy1, cx2, cy2 = _clip_box(x1 + 0.28 * w, y1 + 0.66 * h, x2 - 0.28 * w, y1 + 0.96 * h, width=fw, height=fh)
         gloves_ok = _check_glove_roi(frame[cy1:cy2, cx1:cx2])
 
-    return helmet_ok, vest_ok, gloves_ok, mask_ok
+    # 5. Safety Shoes ROI: bottom of person box (when feet are visible in full-body view)
+    shoes_ok = True if is_closeup else False
+    if not is_closeup:
+        sx1, sy1, sx2, sy2 = _clip_box(x1 + 0.14 * w, y1 + 0.84 * h, x2 - 0.14 * w, y2, width=fw, height=fh)
+        shoes_ok = _check_shoes_roi(frame[sy1:sy2, sx1:sx2])
+
+    return helmet_ok, vest_ok, gloves_ok, mask_ok, shoes_ok
 
 
 class PPEStabilizer:
@@ -190,7 +229,7 @@ class PPEStabilizer:
                 entry["frames"].pop(0)
             n = len(entry["frames"])
             need = (n // 2) + 1
-            return tuple(sum(1 for f in entry["frames"] if f[i]) >= need for i in range(4))
+            return tuple(sum(1 for f in entry["frames"] if f[i]) >= need for i in range(len(raw_tuple)))
 
 
 def detect_ppe_from_model(person_box, ppe_boxes):
@@ -203,8 +242,8 @@ def detect_ppe_from_model(person_box, ppe_boxes):
     pad_x = (px2 - px1) * 0.15
     pad_y = (py2 - py1) * 0.10
 
-    found = {"helmet": False, "vest": False, "gloves": False, "mask": False}
-    explicit_no = {"helmet": False, "vest": False, "gloves": False, "mask": False}
+    found = {"helmet": False, "vest": False, "gloves": False, "mask": False, "shoes": False}
+    explicit_no = {"helmet": False, "vest": False, "gloves": False, "mask": False, "shoes": False}
 
     for label, (bx1, by1, bx2, by2) in ppe_boxes:
         cx = (bx1 + bx2) / 2.0
@@ -223,6 +262,8 @@ def detect_ppe_from_model(person_box, ppe_boxes):
             item = "gloves"
         elif "mask" in norm or "respirator" in norm:
             item = "mask"
+        elif "shoe" in norm or "boot" in norm or "footwear" in norm:
+            item = "shoes"
         else:
             continue
         if negated:
@@ -230,7 +271,7 @@ def detect_ppe_from_model(person_box, ppe_boxes):
         else:
             found[item] = True
 
-    return tuple(found[k] and not explicit_no[k] for k in ("helmet", "vest", "gloves", "mask"))
+    return tuple(found[k] and not explicit_no[k] for k in ("helmet", "vest", "gloves", "mask", "shoes"))
 
 
 def detect_fire_hsv(frame):
@@ -341,6 +382,7 @@ def draw_worker_box(frame, worker):
         ("Safety Vest", "vest", worker["vest_ok"]),
         ("Gloves", "gloves", worker["gloves_ok"]),
         ("Mask", "mask", worker["mask_ok"]),
+        ("Shoes", "shoes", worker.get("shoes_ok", True)),
     ]
     required = worker.get("required", ["helmet", "vest", "gloves", "mask"])
     for row_i, (name, key, ok) in enumerate(items):
@@ -356,7 +398,7 @@ def draw_worker_box(frame, worker):
 
 def evaluate_frame(
     frame, yolo_results, zones, ppe_model_boxes=None, ppe_mode="hsv",
-    required_ppe=("helmet", "vest", "gloves", "mask"), stabilizer=None, camera_id=0,
+    required_ppe=("helmet", "vest", "gloves", "mask", "shoes"), stabilizer=None, camera_id=0,
 ):
     """
     Analyze detections against PPE rules (Helmet, Vest, Gloves, Mask),
@@ -411,14 +453,14 @@ def evaluate_frame(
     for idx, (coords, conf) in enumerate(person_boxes, start=1):
         ppe_active = ppe_mode != "off"
         if not ppe_active:
-            helmet_ok = vest_ok = gloves_ok = mask_ok = False
+            helmet_ok = vest_ok = gloves_ok = mask_ok = shoes_ok = False
         elif ppe_model_boxes is not None:
             raw_ppe = detect_ppe_from_model(coords, ppe_model_boxes)
-            helmet_ok, vest_ok, gloves_ok, mask_ok = stabilizer.smooth((camera_id, idx), raw_ppe) if stabilizer else raw_ppe
+            helmet_ok, vest_ok, gloves_ok, mask_ok, shoes_ok = stabilizer.smooth((camera_id, idx), raw_ppe) if stabilizer else raw_ppe
         else:
             raw_ppe = detect_ppe_hsv(frame, coords)
-            helmet_ok, vest_ok, gloves_ok, mask_ok = stabilizer.smooth((camera_id, idx), raw_ppe) if stabilizer else raw_ppe
-        ppe_flags = {"helmet": helmet_ok, "vest": vest_ok, "gloves": gloves_ok, "mask": mask_ok}
+            helmet_ok, vest_ok, gloves_ok, mask_ok, shoes_ok = stabilizer.smooth((camera_id, idx), raw_ppe) if stabilizer else raw_ppe
+        ppe_flags = {"helmet": helmet_ok, "vest": vest_ok, "gloves": gloves_ok, "mask": mask_ok, "shoes": shoes_ok}
         required_ok = all(ppe_flags[k] for k in required_ppe) if ppe_active else True
 
         matched_zones = check_person_zones(coords, zones)
@@ -438,6 +480,7 @@ def evaluate_frame(
                 ("vest", vest_ok, "NO_VEST", "safety vest"),
                 ("gloves", gloves_ok, "NO_GLOVES", "safety gloves"),
                 ("mask", mask_ok, "NO_MASK", "safety mask"),
+                ("shoes", shoes_ok, "NO_SHOES", "safety shoes"),
             ]
             for item_key, is_ok, rule_code, item_label in missing_rules:
                 if item_key in required_ppe and not is_ok:
@@ -505,6 +548,7 @@ def evaluate_frame(
             "vest_ok": vest_ok,
             "gloves_ok": gloves_ok,
             "mask_ok": mask_ok,
+            "shoes_ok": shoes_ok,
             "zones": [z["name"] for z in matched_zones],
             "zone_types": [z["zone_type"] for z in matched_zones],
             "zone_label": zone_label,
